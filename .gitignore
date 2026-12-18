@@ -1,0 +1,13 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+
+# 돌릴 때마다 생기는 것들
+runs/
+contests/*/state/
+contests/*/메모/
+outbox/
+
+# 지난 대회 원본은 팀 작업물이라 안 올림 (요약 패턴만 올림)
+profile/history/*/원본/

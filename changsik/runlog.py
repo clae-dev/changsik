@@ -1,0 +1,30 @@
+"""실행 기록. 이벤트 하나 처리할 때마다 runs/log.jsonl 에 한 줄씩 남김
+
+나중에 "왜 말했는지 / 왜 가만있었는지" 거꾸로 따라가려고 남기는 거라
+결정(decision)이랑 그 이유(reason)는 꼭 같이 적음
+"""
+import json
+import uuid
+from datetime import datetime
+
+from . import paths
+
+
+def new_run_id() -> str:
+    return datetime.now().strftime("%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
+
+
+def write(record: dict) -> dict:
+    paths.RUNS.mkdir(parents=True, exist_ok=True)
+    rec = {"run_id": record.pop("run_id", None) or new_run_id(),
+           "at": datetime.now().isoformat(timespec="seconds"), **record}
+    with open(paths.RUNS / "log.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return rec
+
+
+def read_all() -> list[dict]:
+    p = paths.RUNS / "log.jsonl"
+    if not p.exists():
+        return []
+    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
