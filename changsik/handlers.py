@@ -50,6 +50,18 @@ def on_submission(event, only_items=None, note=""):
     base = {"version": S["version"], "score_range": rng, "resolved_now": res["resolved_now"],
             "reopened": res["reopened"], "candidates": [f["id"] for f in res["candidates"]],
             "dropped_picks": S.get("dropped_picks", []), **out}
+    if not S.get("memo_decided") and res["candidates"]:
+        # 에이전트가 메모 결정을 안 하고 끝난 경우. 말할 후보가 있는데 그냥 넘어가면 안 돼서 코드가 대신 고름
+        from .tools import load_profile
+        lim = int(load_profile().get("prefs", {}).get("max_findings", 3))
+        only = S.get("only_items")
+        cands = [f for f in res["candidates"] if only is None or f["item_id"] in only][:lim]
+        if cands:
+            picks = [{"finding_id": f["id"], "message": f.get("why") or "증거가 없음"} for f in cands]
+            S["picks"] = picks
+            S["memo_path"] = memo.write(c, S, picks)
+            review.mark_told(c, [p["finding_id"] for p in picks])
+            base["fallback"] = True
     tail = f"남은 {c_['open_told'] + c_['open_untold']} · 해결 {c_['resolved']} · 거절 {c_['rejected']}"
     if not S.get("picks"):
         memo.push_score(c, S["version"], rng)

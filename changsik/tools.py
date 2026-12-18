@@ -75,8 +75,8 @@ def save_checklist(items: list[ChecklistItem]) -> str:
         if not contains(src, d["quote"]):
             bad.append({"title": d["title"], "why": "quote 가 공고 원문에 없음"})
             continue
-        if d["points"] is not None and str(d["points"]) not in d["quote"]:
-            # 배점 숫자가 인용문에 없으면 지어낸 걸로 봄 → 원문 없음 처리
+        if d["points"] is not None and not _points_in_notice(src, d["quote"], d["points"]):
+            # 인용문이 있는 줄에 그 배점 숫자가 없으면 지어낸 걸로 봄 → 원문 없음 처리
             d["points"] = None
             d["note"] = "배점 원문 없음"
         ok.append(d)
@@ -97,6 +97,22 @@ def save_checklist(items: list[ChecklistItem]) -> str:
     # 이번 체크리스트를 만든 공고 글자를 같이 저장. 공고 바뀌었을 때 '진짜 새 기준'인지 가리려고
     (paths.state_dir(_c()) / "notice_text.txt").write_text(src, encoding="utf-8")
     return json.dumps({"saved": len(ok), "version": cl["version"], "dropped": bad}, ensure_ascii=False)
+
+
+def _points_in_notice(src: str, quote: str, points: int) -> bool:
+    """배점 숫자가 인용문 자체나, 인용문이 들어 있는 줄(표 한 줄)에 있는지"""
+    if str(points) in quote:
+        return True
+    q = norm(quote)
+    for line in src.splitlines():
+        if q and q in norm(line) and re.search(rf"(?<!\d){points}(?!\d)", line):
+            return True
+    # 인용문이 여러 줄에 걸친 경우: 인용문 첫 부분이 있는 줄 기준
+    head = norm(quote)[:12]
+    for line in src.splitlines():
+        if head and head in norm(line) and re.search(rf"(?<!\d){points}(?!\d)", line):
+            return True
+    return False
 
 
 def store_key(d: dict) -> str:
@@ -121,7 +137,10 @@ def read_submission() -> str:
 
 def load_profile() -> dict:
     p = paths.PROFILE / "profile.yaml"
-    return yaml.safe_load(p.read_text(encoding="utf-8")) if p.exists() else {}
+    prof = (yaml.safe_load(p.read_text(encoding="utf-8")) if p.exists() else None) or {}
+    from .history import load_patterns
+    prof["patterns"] = (prof.get("patterns") or []) + load_patterns()
+    return prof
 
 
 @tool
@@ -157,7 +176,8 @@ def save_assessment(items: list[Assessment]) -> str:
         out[d["item_id"]] = d
     # 채점가가 빼먹은 항목은 '빠짐'이 아니라 그냥 안 본 걸로 둠 (괜히 지적 안 만들게)
     ver = SESSION.get("version", 1)
-    res = review.apply(_c(), out, ver)
+    prof = load_profile()
+    res = review.apply(_c(), out, ver, prefs=prof.get("prefs", {}), patterns=prof.get("patterns", []))
     SESSION.update(assess=out, review=res)
     return json.dumps({"saved": len(out), "downgraded": fixed,
                        "candidates": len(res["candidates"]), "resolved_now": res["resolved_now"]},
@@ -169,6 +189,9 @@ def read_findings() -> str:
     """이전 지적 기록과 이번에 말할 수 있는 후보를 읽는다.
     후보는 아직 말 안 한 빠진 항목만이다. 해결된 것, 거절된 것, 이미 말한 것은 후보에 없다."""
     res = SESSION.get("review")
+    if res is None and SESSION.get("version"):
+        # 채점가랑 동시에 불렀을 때. 결과 나오기 전이라 후보가 비어 보이는 걸 막음
+        return "아직 채점가 결과가 없다. 채점가 task 가 끝난 다음에 다시 불러라."
     findings = res["findings"] if res else store.load_findings(_c())
     cl = {i["id"]: i for i in store.load_checklist(_c())["items"]}
     cands = []
@@ -179,7 +202,8 @@ def read_findings() -> str:
         it = cl.get(f["item_id"], {})
         cands.append({"finding_id": f["id"], "item": f'{it.get("title")} ({it.get("kind")} {it.get("points") or ""})'.strip(),
                       "quote": it.get("quote"), "level": f.get("level"), "why": f.get("why"), "fix": f.get("fix"),
-                      "reopened": f["id"] in (res or {}).get("reopened", [])})
+                      "reopened": f["id"] in (res or {}).get("reopened", []),
+                      "past_pattern": f.get("past_pattern")})
     rejected = [{"finding_id": f["id"], "item_id": f["item_id"], "reason": f.get("reject_reason")}
                 for f in findings if f["status"] == "rejected"]
     return json.dumps({"candidates": cands, "counts": review.counts(findings), "rejected": rejected},
@@ -195,7 +219,10 @@ class Pick(BaseModel):
 def write_memo(picks: list[Pick]) -> str:
     """점검 메모를 쓴다. picks 가 비어 있으면 메모 없이 침묵한다.
     후보에 없는 것(이미 말한 것, 해결된 것, 거절된 것)은 코드가 빼고, 한도를 넘으면 잘린다."""
-    res = SESSION.get("review") or {"candidates": [], "findings": store.load_findings(_c())}
+    if SESSION.get("review") is None:
+        return "아직 채점가 결과가 없다. 채점가에게 먼저 맡기고, 끝난 다음 read_findings 를 본 뒤 다시 불러라."
+    res = SESSION["review"]
+    SESSION["memo_decided"] = True
     allowed = {f["id"] for f in res["candidates"]}
     if SESSION.get("only_items") is not None:
         # 공고 변경(E3) 때는 바뀐 기준에 걸린 것만 말함

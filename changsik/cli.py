@@ -8,6 +8,7 @@
   pending  [대회]                     승인 기다리는 문의 초안 보기
   approve  <대회> <문의번호>          승인 → outbox/ 에 게시용 글
   deny     <대회> <문의번호> [이유]   거부 → 같은 문의 다시 제안 안 함
+  history                            지난 대회 다시 점검해서 '자주 빠뜨리는 것' 뽑기
   log    [--last N]      실행 기록 보기
 """
 import argparse
@@ -146,6 +147,11 @@ def cmd_decide(a, ok):
                   "decision": "approved" if ok else "denied", "reason": rec.get("reason") or rec["item"]})
 
 
+def cmd_history(a):
+    from . import history
+    history.rebuild_patterns() if a.patterns_only else history.build()
+
+
 def cmd_log(a):
     for r in runlog.read_all()[-a.last:]:
         term.logline(r)
@@ -167,6 +173,8 @@ def main(argv=None):
     ap.set_defaults(fn=lambda a: cmd_decide(a, True))
     dn = sub.add_parser("deny"); dn.add_argument("contest"); dn.add_argument("id"); dn.add_argument("reason", nargs="?", default="")
     dn.set_defaults(fn=lambda a: cmd_decide(a, False))
+    hi = sub.add_parser("history"); hi.add_argument("--patterns-only", action="store_true")
+    hi.set_defaults(fn=cmd_history)
     l = sub.add_parser("log"); l.add_argument("--last", type=int, default=20); l.set_defaults(fn=cmd_log)
 
     a = p.parse_args(argv)

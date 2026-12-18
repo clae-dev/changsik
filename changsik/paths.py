@@ -8,7 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # 대회마다 폴더 하나씩. CHANGSIK_HOME 주면 거기를 씀 (시험표 돌릴 때 임시 폴더로 바꾸려고)
 HOME = Path(os.getenv("CHANGSIK_HOME", ROOT))
 CONTESTS = HOME / "contests"
-PROFILE = HOME / "profile"
+# 프로필은 따로 지정 가능. 시험표에서 선호만 바꿔 같은 입력 돌려보려고
+PROFILE = Path(os.getenv("CHANGSIK_PROFILE", ROOT / "profile"))
 RUNS = HOME / "runs"
 OUTBOX = HOME / "outbox"
 

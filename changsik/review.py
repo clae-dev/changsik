@@ -8,6 +8,17 @@
 메인 에이전트는 '말할 후보' 중에서 고르기만 함
 """
 from . import store
+from .docs import norm
+
+
+def match_pattern(item: dict, patterns: list[dict]) -> str | None:
+    """체크리스트 항목이 지난 대회에서 자주 빠뜨린 패턴에 걸리는지 (낱말 2개 이상 맞으면)"""
+    text = norm(f'{item.get("title", "")} {item.get("quote", "")} {item.get("check", "")}')
+    for p in patterns:
+        hit = sum(1 for k in p.get("keywords", []) if norm(k) and norm(k) in text)
+        if hit >= 2 or (hit == 1 and len(p.get("keywords", [])) <= 2):
+            return p["name"]
+    return None
 
 # 예상 점수 범위. 확정 점수처럼 보이면 안 돼서 일부러 넓게 잡음
 RANGE = {"채움": (0.7, 1.0), "부족": (0.3, 0.7), "빠짐": (0.0, 0.3)}
@@ -29,7 +40,8 @@ def score_range(checklist: list[dict], assess: dict) -> tuple[int, int] | None:
     return round(lo), round(hi)
 
 
-def apply(contest: str, assess: dict, version: int) -> dict:
+def apply(contest: str, assess: dict, version: int, prefs: dict | None = None,
+          patterns: list[dict] | None = None) -> dict:
     """채점 결과로 지적 기록 갱신. 돌려주는 것: 말할 후보, 해결된 것 등"""
     findings = store.load_findings(contest)
     idx = store.by_item(findings)
@@ -52,7 +64,8 @@ def apply(contest: str, assess: dict, version: int) -> dict:
                 f["status"] = "open"
                 f["told_count"] = 0
                 reopened.append(f["id"])
-            f.update(last_ver=version, level=a["status"], fix=a.get("fix", ""), why=a.get("why", ""))
+            f.update(last_ver=version, level=a["status"], fix=a.get("fix", ""), why=a.get("why", ""),
+                     past_pattern=match_pattern(cl[item_id], patterns or []))
         elif f and f["status"] == "open":
             f.update(status="resolved", resolved_ver=version,
                      evidence={"file": a.get("file"), "quote": a.get("quote")})
@@ -61,14 +74,21 @@ def apply(contest: str, assess: dict, version: int) -> dict:
     store.save_findings(contest, findings)
     candidates = [f for f in findings if f["status"] == "open" and f["told_count"] == 0]
     # 배점 큰 항목, 필수 조건 먼저
-    candidates.sort(key=lambda f: priority(cl.get(f["item_id"], {})), reverse=True)
+    focus = [norm(x) for x in (prefs or {}).get("focus", [])]
+    candidates.sort(key=lambda f: priority(cl.get(f["item_id"], {}), f, focus), reverse=True)
     return {"candidates": candidates, "resolved_now": resolved_now, "reopened": reopened,
             "findings": findings, "checklist": cl}
 
 
-def priority(item: dict) -> float:
+def priority(item: dict, f: dict | None = None, focus: list[str] | None = None) -> float:
     base = {"필수": 50, "심사": 0, "제출물": 30, "마감": 40}.get(item.get("kind"), 0)
-    return base + (item.get("points") or 0)
+    score = base + (item.get("points") or 0)
+    # 개인화: 내가 신경 쓴다고 한 항목, 지난 대회에서도 빠뜨린 항목은 앞으로
+    if focus and any(x and x in norm(item.get("title", "")) for x in focus):
+        score += 100
+    if f and f.get("past_pattern"):
+        score += 40
+    return score
 
 
 def mark_told(contest: str, finding_ids: list[str]):

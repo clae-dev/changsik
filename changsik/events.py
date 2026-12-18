@@ -18,7 +18,7 @@ from pathlib import Path
 from . import paths
 
 # 읽을 수 있는 파일만 봄. 영상은 대본(.md/.txt)으로 대신함
-WATCH_EXT = {".md", ".txt", ".pdf", ".html", ".htm", ".docx", ".json"}
+WATCH_EXT = {".md", ".txt", ".pdf", ".html", ".htm", ".docx", ".pptx", ".json"}
 
 
 @dataclass
@@ -94,7 +94,7 @@ def scan(contest: str) -> tuple[list[Event], list[str]]:
                 kind = "E2"
             events.append(Event(kind, contest, rel, detail={"hash": h, "prev_hash": old}))
 
-    # 공고가 여러 개 한꺼번에 들어와도 E1 은 한 번만 (기준정리가가 공고 폴더 통째로 읽음)
+    # 공고가 여러 개 한꺼번에 들어와도 E1 은 한 번만 (기준정리가가 공고 폴더 통째로 읽음). E2 도 마찬가지
     events = _merge_notice_events(events)
     save_snapshot(contest, new_snap)
     return events, blocked
@@ -103,7 +103,8 @@ def scan(contest: str) -> tuple[list[Event], list[str]]:
 def _merge_notice_events(events: list[Event]) -> list[Event]:
     out, seen = [], set()
     for e in events:
-        if e.kind in ("E1", "E3"):
+        # 같은 종류가 한 번에 여러 개면 하나로 묶음 (제출물 폴더는 통째로 보니까 한 번이면 됨)
+        if e.kind in ("E1", "E2", "E3"):
             if e.kind in seen:
                 out_e = next(x for x in out if x.kind == e.kind)
                 out_e.detail.setdefault("more", []).append(e.path)
