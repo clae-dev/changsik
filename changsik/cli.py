@@ -5,6 +5,9 @@
   replay <이벤트 파일.json>   기록해 둔 이벤트를 순서대로 다시 흘림 (심사 재현용)
   reject   <대회> <지적번호> <이유>   그 지적 거절. 이 대회에서 다시 말 안 함
   unreject <대회> <지적번호>          거절 취소
+  pending  [대회]                     승인 기다리는 문의 초안 보기
+  approve  <대회> <문의번호>          승인 → outbox/ 에 게시용 글
+  deny     <대회> <문의번호> [이유]   거부 → 같은 문의 다시 제안 안 함
   log    [--last N]      실행 기록 보기
 """
 import argparse
@@ -15,7 +18,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import paths, events, dispatch, runlog, term, review, store, handlers  # noqa: F401 (handlers 는 등록용)
+from . import paths, events, dispatch, runlog, term, review, store, approval, handlers  # noqa: F401 (handlers 는 등록용)
 
 
 def _contests(name: str | None) -> list[str]:
@@ -101,6 +104,12 @@ def cmd_replay(a):
                 continue
             ns = argparse.Namespace(contest=c, id=f["id"], reason=s.get("reason", ""))
             (cmd_reject if s["do"] == "reject" else cmd_unreject)(ns)
+        elif s["do"] in ("approve", "deny"):
+            q = approval.list_pending(c)
+            if not q:
+                term.info("승인 대기 중인 게 없음")
+                continue
+            cmd_decide(argparse.Namespace(contest=c, id=q[0]["id"], reason=s.get("reason", "")), s["do"] == "approve")
         elif s["do"] == "clock":
             run_once(c, now=datetime.fromisoformat(s["now"]))
         else:
@@ -121,6 +130,22 @@ def cmd_unreject(a):
                   "decision": "unrejected" if f else "error", "reason": "거절 취소"})
 
 
+def cmd_pending(a):
+    for c in _contests(a.contest):
+        for q in approval.list_pending(c):
+            print(f"{q['id']}  {c}  [{q['item']}]\n    {q['draft']}\n")
+
+
+def cmd_decide(a, ok):
+    rec = approval.decide(a.contest, a.id, ok, getattr(a, "reason", "") or "")
+    if not rec:
+        term.info(f"{a.id} 승인 대기 목록에 없음")
+        return
+    term.info(f"{a.id} {'승인 → ' + rec['outbox'] if ok else '거부 · 같은 문의는 다시 제안 안 함'}")
+    runlog.write({"contest": a.contest, "event": {"kind": "cmd", "path": f"{'approve' if ok else 'deny'} {a.id}"},
+                  "decision": "approved" if ok else "denied", "reason": rec.get("reason") or rec["item"]})
+
+
 def cmd_log(a):
     for r in runlog.read_all()[-a.last:]:
         term.logline(r)
@@ -137,6 +162,11 @@ def main(argv=None):
     rj = sub.add_parser("reject"); rj.add_argument("contest"); rj.add_argument("id")
     rj.add_argument("reason"); rj.set_defaults(fn=cmd_reject)
     ur = sub.add_parser("unreject"); ur.add_argument("contest"); ur.add_argument("id"); ur.set_defaults(fn=cmd_unreject)
+    pe = sub.add_parser("pending"); pe.add_argument("contest", nargs="?"); pe.set_defaults(fn=cmd_pending)
+    ap = sub.add_parser("approve"); ap.add_argument("contest"); ap.add_argument("id")
+    ap.set_defaults(fn=lambda a: cmd_decide(a, True))
+    dn = sub.add_parser("deny"); dn.add_argument("contest"); dn.add_argument("id"); dn.add_argument("reason", nargs="?", default="")
+    dn.set_defaults(fn=lambda a: cmd_decide(a, False))
     l = sub.add_parser("log"); l.add_argument("--last", type=int, default=20); l.set_defaults(fn=cmd_log)
 
     a = p.parse_args(argv)

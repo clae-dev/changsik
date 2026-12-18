@@ -27,6 +27,7 @@ CRITERIA_PROMPT = """너는 '기준정리가'다. 공모전 공고를 심사표 
 - quote 는 공고 원문을 한 글자도 바꾸지 말고 복사한다. 요약하거나 다듬지 않는다.
 - 배점은 공고에 숫자가 있을 때만 적는다. 없으면 null.
 - 공고에 없는 기준은 절대 만들지 않는다.
+- title 에 번호나 기호([R1], C-01 같은 것)를 붙이지 않는다.
 - 끝나면 저장된 항목 수만 한 줄로 답한다."""
 
 GRADER_PROMPT = """너는 '채점가'다. 심사위원 눈으로 제출물을 체크리스트와 대조한다.
@@ -50,6 +51,12 @@ MAIN_PROMPT = """너는 '창식이'다. 공모전에 혼자 나가는 개발자�
 일은 하위 에이전트에게 task 도구로 맡긴다.
 - 공고를 체크리스트로 바꾸는 일: 기준정리가
 - 제출물을 체크리스트와 대조해 채점하는 일: 채점가
+
+공고가 새로 들어오면
+1. 기준정리가에게 체크리스트를 맡긴다.
+2. read_checklist 로 결과를 본다. 심사 항목인데 points 가 null 인 것(배점이 공고에 없음)이 있을 때만
+   request_post_question 으로 주최 측 문의 초안을 1건 만든다. 배점을 짐작해서 채우지 않는다.
+   그런 항목이 없으면 문의를 만들지 않는다.
 
 제출물이 새로 저장되면
 1. 채점가에게 채점을 맡긴다.
@@ -78,7 +85,8 @@ def build():
     }
     return create_deep_agent(
         model=get_model(),
-        tools=[tools.read_checklist, tools.read_findings, tools.read_profile, tools.write_memo],
+        tools=[tools.read_checklist, tools.read_findings, tools.read_profile, tools.write_memo,
+               tools.request_post_question],
         system_prompt=MAIN_PROMPT,
         subagents=[criteria, grader],
         name="changsik",

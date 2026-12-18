@@ -80,7 +80,7 @@ def mark_told(contest: str, finding_ids: list[str]):
 
 
 def counts(findings: list[dict]) -> dict:
-    c = {"open_told": 0, "open_untold": 0, "resolved": 0, "rejected": 0}
+    c = {"open_told": 0, "open_untold": 0, "resolved": 0, "rejected": 0, "dropped": 0}
     for f in findings:
         if f["status"] == "open":
             c["open_told" if f["told_count"] else "open_untold"] += 1

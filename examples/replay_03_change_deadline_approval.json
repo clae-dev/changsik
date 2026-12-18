@@ -1,0 +1,11 @@
+[
+  {"do": "deadline", "contest": "langchain-hackathon", "deadline": "2026-12-21T20:00"},
+  {"do": "copy", "contest": "langchain-hackathon", "from": "langchain/공고_대회페이지.md", "to": "공고/대회페이지.md"},
+  {"do": "copy", "contest": "langchain-hackathon", "from": "langchain/설명서_v2.md", "to": "제출물/설명서.md"},
+  {"do": "copy", "contest": "langchain-hackathon", "from": "test/공고_띄어쓰기만바뀜.md", "to": "공고/대회페이지.md"},
+  {"do": "copy", "contest": "langchain-hackathon", "from": "test/공고_기준추가.md", "to": "공고/대회페이지.md"},
+  {"do": "clock", "contest": "langchain-hackathon", "now": "2026-12-20T21:00"},
+  {"do": "copy", "contest": "test-no-points", "from": "test/공고_배점없음.md", "to": "공고/공고.md"},
+  {"do": "deny", "contest": "test-no-points", "reason": "배점은 원래 비공개라 물어봐도 안 알려줌"},
+  {"do": "copy", "contest": "test-no-points", "from": "test/공고_배점없음.md", "to": "공고/공고_다시받음.md"}
+]

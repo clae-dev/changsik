@@ -34,7 +34,13 @@ class Event:
 
 
 def file_hash(p: Path) -> str:
-    return hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+    """글자 파일은 띄어쓰기 · 줄바꿈 빼고 해시. 빈 줄 하나 넣고 저장한 건 바뀐 걸로 안 봄"""
+    if p.suffix.lower() in (".md", ".txt", ".html", ".htm", ".json"):
+        from .docs import norm
+        data = norm(p.read_text(encoding="utf-8", errors="replace")).encode("utf-8")
+    else:
+        data = p.read_bytes()
+    return hashlib.sha256(data).hexdigest()[:16]
 
 
 def _snapshot_path(contest: str) -> Path:

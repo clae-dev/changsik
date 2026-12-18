@@ -7,6 +7,7 @@
 → 모델이 대회 이름 잘못 넣어서 엉뚱한 폴더 건드리는 일 없게
 """
 import json
+import re
 from typing import Literal
 
 import yaml
@@ -15,7 +16,7 @@ from langchain.tools import tool
 from pydantic import BaseModel, Field
 
 from . import paths, store, review, memo
-from .docs import read_text, contains
+from .docs import read_text, contains, norm
 from .events import _files
 
 CURRENT = {"contest": None}
@@ -68,6 +69,8 @@ def save_checklist(items: list[ChecklistItem]) -> str:
     ok, bad = [], []
     for it in items:
         d = it.model_dump()
+        # 모델이 제목 앞에 [R3] 같은 자기 번호를 붙여서 떼어냄
+        d["title"] = re.sub(r"^\s*(\[[^\]]{1,6}\]\s*)+", "", d["title"]).strip()
         # 공고에 없는 기준 지어내면 실패라서 코드로 한 번 더 걸러냄
         if not contains(src, d["quote"]):
             bad.append({"title": d["title"], "why": "quote 가 공고 원문에 없음"})
@@ -91,11 +94,14 @@ def save_checklist(items: list[ChecklistItem]) -> str:
             d["id"] = f"C-{n:02d}"
             used.add(d["id"])
     cl = store.save_checklist(_c(), ok)
+    # 이번 체크리스트를 만든 공고 글자를 같이 저장. 공고 바뀌었을 때 '진짜 새 기준'인지 가리려고
+    (paths.state_dir(_c()) / "notice_text.txt").write_text(src, encoding="utf-8")
     return json.dumps({"saved": len(ok), "version": cl["version"], "dropped": bad}, ensure_ascii=False)
 
 
 def store_key(d: dict) -> str:
-    return f'{d["kind"]}|{d["title"].replace(" ", "")}'
+    # 항목 이름은 모델이 매번 조금씩 다르게 붙여서, 원문 인용(안 바뀜)을 열쇠로 씀
+    return norm(d["quote"])
 
 
 # ---------------- 제출물 점검 (E2) ----------------
@@ -166,7 +172,10 @@ def read_findings() -> str:
     findings = res["findings"] if res else store.load_findings(_c())
     cl = {i["id"]: i for i in store.load_checklist(_c())["items"]}
     cands = []
+    only = SESSION.get("only_items")
     for f in (res["candidates"] if res else []):
+        if only is not None and f["item_id"] not in only:
+            continue
         it = cl.get(f["item_id"], {})
         cands.append({"finding_id": f["id"], "item": f'{it.get("title")} ({it.get("kind")} {it.get("points") or ""})'.strip(),
                       "quote": it.get("quote"), "level": f.get("level"), "why": f.get("why"), "fix": f.get("fix"),
@@ -188,6 +197,9 @@ def write_memo(picks: list[Pick]) -> str:
     후보에 없는 것(이미 말한 것, 해결된 것, 거절된 것)은 코드가 빼고, 한도를 넘으면 잘린다."""
     res = SESSION.get("review") or {"candidates": [], "findings": store.load_findings(_c())}
     allowed = {f["id"] for f in res["candidates"]}
+    if SESSION.get("only_items") is not None:
+        # 공고 변경(E3) 때는 바뀐 기준에 걸린 것만 말함
+        allowed = {f["id"] for f in res["candidates"] if f["item_id"] in SESSION["only_items"]}
     limit = int(load_profile().get("prefs", {}).get("max_findings", 3))
     good = [p.model_dump() for p in picks if p.finding_id in allowed][:limit]
     dropped = [p.finding_id for p in picks if p.finding_id not in allowed]
@@ -199,3 +211,14 @@ def write_memo(picks: list[Pick]) -> str:
     review.mark_told(_c(), [g["finding_id"] for g in good])
     SESSION["memo_path"] = path
     return json.dumps({"memo": path, "said": len(good), "dropped": dropped}, ensure_ascii=False)
+
+
+# ---------------- 승인 필요한 행동 ----------------
+
+@tool
+def request_post_question(item_id: str, draft: str) -> str:
+    """공고가 모호해서 판정이 갈리는 항목에 대해 주최 측 문의 글 초안을 만든다.
+    바로 게시하지 않는다. 사용자가 approve 해야 outbox 에 게시용 글로 남는다.
+    사용자가 전에 거부한 항목이면 다시 제안하지 않는다."""
+    from . import approval
+    return json.dumps(approval.propose(_c(), item_id, draft), ensure_ascii=False)
