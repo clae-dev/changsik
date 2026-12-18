@@ -10,6 +10,10 @@ from datetime import datetime
 from . import paths
 
 
+# 재생할 때 몇 번째 단계에서 나온 기록인지 붙이려고 (시험표가 이걸로 단계별 채점함)
+CONTEXT: dict = {}
+
+
 def new_run_id() -> str:
     return datetime.now().strftime("%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
 
@@ -17,7 +21,7 @@ def new_run_id() -> str:
 def write(record: dict) -> dict:
     paths.RUNS.mkdir(parents=True, exist_ok=True)
     rec = {"run_id": record.pop("run_id", None) or new_run_id(),
-           "at": datetime.now().isoformat(timespec="seconds"), **record}
+           "at": datetime.now().isoformat(timespec="seconds"), **CONTEXT, **record}
     with open(paths.RUNS / "log.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return rec

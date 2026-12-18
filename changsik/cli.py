@@ -9,6 +9,7 @@
   approve  <대회> <문의번호>          승인 → outbox/ 에 게시용 글
   deny     <대회> <문의번호> [이유]   거부 → 같은 문의 다시 제안 안 함
   history                            지난 대회 다시 점검해서 '자주 빠뜨리는 것' 뽑기
+  report                             시험표 돌리기 (기대 행동 일치율 + 비교군)
   log    [--last N]      실행 기록 보기
 """
 import argparse
@@ -62,10 +63,11 @@ def cmd_watch(a):
 
 def _find_by_title(contest, match, status):
     cl = {i["id"]: i for i in store.load_checklist(contest)["items"]}
-    for f in store.load_findings(contest):
-        if f["status"] == status and match in cl.get(f["item_id"], {}).get("title", ""):
-            return f
-    return None
+    hits = [f for f in store.load_findings(contest)
+            if f["status"] == status and match in cl.get(f["item_id"], {}).get("title", "")]
+    # 이미 말한 지적을 먼저 (거절은 보통 들은 걸 보고 하니까)
+    hits.sort(key=lambda f: -f.get("told_count", 0))
+    return hits[0] if hits else None
 
 
 def cmd_replay(a):
@@ -81,6 +83,7 @@ def cmd_replay(a):
     base = Path(a.file).resolve().parent
     for i, s in enumerate(steps, 1):
         c = s["contest"]
+        runlog.CONTEXT["step"] = i
         term.step(i, len(steps), s)
         if s["do"] == "copy":
             src = (base / s["from"]).resolve()
@@ -152,6 +155,11 @@ def cmd_history(a):
     history.rebuild_patterns() if a.patterns_only else history.build()
 
 
+def cmd_report(a):
+    from . import report
+    report.run(with_baseline=not a.no_baseline)
+
+
 def cmd_log(a):
     for r in runlog.read_all()[-a.last:]:
         term.logline(r)
@@ -175,6 +183,7 @@ def main(argv=None):
     dn.set_defaults(fn=lambda a: cmd_decide(a, False))
     hi = sub.add_parser("history"); hi.add_argument("--patterns-only", action="store_true")
     hi.set_defaults(fn=cmd_history)
+    rp = sub.add_parser("report"); rp.add_argument("--no-baseline", action="store_true"); rp.set_defaults(fn=cmd_report)
     l = sub.add_parser("log"); l.add_argument("--last", type=int, default=20); l.set_defaults(fn=cmd_log)
 
     a = p.parse_args(argv)

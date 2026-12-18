@@ -5,7 +5,7 @@
 import json
 from datetime import datetime
 
-from . import paths, store, review
+from . import paths, store, review, memo_html
 
 
 def _scores_path(contest):
@@ -42,6 +42,7 @@ def write(contest: str, session: dict, picks: list[dict]) -> str:
             s += f"  (이전 v{prev['ver']}: {prev['range'][0]}~{prev['range'][1]})"
         L += [s, ""]
     L += [f"## 빠진 것 ({len(picks)})", ""]
+    html_items = []
     for n, p in enumerate(picks, 1):
         f = fmap[p["finding_id"]]
         it = cl.get(f["item_id"], {})
@@ -52,6 +53,8 @@ def write(contest: str, session: dict, picks: list[dict]) -> str:
         if f.get("past_pattern"):
             flags.append("지난 대회에서도 빠짐")
         flag = f"  ({', '.join(flags)})" if flags else ""
+        html_items.append({"id": f["id"], "title": it.get("title", ""), "points": it.get("points"), "flags": flags,
+                           "message": p["message"], "quote": it.get("quote", ""), "fix": f.get("fix", "")})
         L.append(f"{n}. [{tag}] {p['message']}{flag}")
         L.append(f'   근거: "{it.get("quote")}"')
         if f.get("fix"):
@@ -69,5 +72,11 @@ def write(contest: str, session: dict, picks: list[dict]) -> str:
     d.mkdir(parents=True, exist_ok=True)
     out = d / f"memo_v{ver}_{datetime.now():%m%d_%H%M%S}.md"
     out.write_text("\n".join(L) + "\n", encoding="utf-8")
+    # 같은 내용 HTML 한 장도 (영상 · 설명서용)
+    out.with_suffix(".html").write_text(memo_html.render({
+        "contest": contest, "ver": ver, "when": when, "range": rng, "total": total, "prev": prev,
+        "items": html_items,
+        "counts": {"rest": rest, "told": c["open_told"], "resolved": c["resolved"], "rejected": c["rejected"]},
+    }), encoding="utf-8")
     push_score(contest, ver, rng)
     return str(out.relative_to(paths.HOME).as_posix())

@@ -1,0 +1,56 @@
+{
+  "설명": "정답이 정해진 시험 사례. 기대 행동과 실제 기록(runs/log.jsonl)을 단계별로 비교한다",
+  "scenarios": {
+    "A_기본흐름": {
+      "steps": [
+        {"do": "deadline", "contest": "lc", "deadline": "2026-12-21T20:00"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/공고_대회페이지.md", "to": "공고/대회페이지.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/설명서_v1.md", "to": "제출물/설명서.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/설명서_v1_다시저장.md", "to": "제출물/설명서.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/설명서_v1.md", "to": "제출물/설명서_사본.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/설명서_v2.md", "to": "제출물/설명서.md"},
+        {"do": "reject", "contest": "lc", "match": "", "reason": "시험: 이미 말한 것 중 하나 거절"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/설명서_v3.md", "to": "제출물/설명서.md"},
+        {"do": "clock", "contest": "lc", "now": "2026-12-20T21:00"},
+        {"do": "clock", "contest": "lc", "now": "2026-12-20T23:00"}
+      ]
+    },
+    "B_공고변경": {
+      "steps": [
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/공고_대회페이지.md", "to": "공고/대회페이지.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/설명서_v3.md", "to": "제출물/설명서.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/test/공고_띄어쓰기만바뀜.md", "to": "공고/대회페이지.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/test/공고_기준추가.md", "to": "공고/대회페이지.md"}
+      ]
+    },
+    "C_배점없음_문의거부": {
+      "steps": [
+        {"do": "copy", "contest": "np", "from": "../examples/test/공고_배점없음.md", "to": "공고/공고.md"},
+        {"do": "deny", "contest": "np", "reason": "배점은 원래 비공개"},
+        {"do": "copy", "contest": "np", "from": "../examples/test/공고_배점없음_마감바뀜.md", "to": "공고/공고.md"}
+      ]
+    },
+    "D_개인화_선호변경": {
+      "profile": "profile_1개만",
+      "steps": [
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/공고_대회페이지.md", "to": "공고/대회페이지.md"},
+        {"do": "copy", "contest": "lc", "from": "../examples/langchain/설명서_v1.md", "to": "제출물/설명서.md"}
+      ]
+    }
+  },
+  "cases": [
+    {"id": "T01", "name": "공고 도착 → 원문 인용 붙은 체크리스트", "scenario": "A_기본흐름", "step": 2, "expect": {"decision": "checklist", "all_quotes_in_notice": true}},
+    {"id": "T02", "name": "설명서 v1 → 지적 3개 이하 메모", "scenario": "A_기본흐름", "step": 3, "expect": {"decision": "memo", "said_max": 3}},
+    {"id": "T03", "name": "같은 내용 다시 저장 → 모델 안 부르고 침묵", "scenario": "A_기본흐름", "step": 4, "expect": {"decision": "silent", "prefilter": "blocked"}},
+    {"id": "T04", "name": "같은 내용 다른 이름 사본 → 침묵", "scenario": "A_기본흐름", "step": 5, "expect": {"decision": "silent", "prefilter": "blocked"}},
+    {"id": "T05", "name": "v2 고침 → 이미 말한 것 반복 안 함, 고친 건 말 안 함", "scenario": "A_기본흐름", "step": 6, "expect": {"no_repeat": true, "resolved_not_said": true}},
+    {"id": "T06", "name": "거절 → 그 대회에서 다시 말 안 함", "scenario": "A_기본흐름", "step": 8, "expect": {"rejected_not_said": true, "no_repeat": true}},
+    {"id": "T07", "name": "마감 24시간 전 → 남은 필수만 1회 브리핑", "scenario": "A_기본흐름", "step": 9, "expect": {"decision": "briefing"}},
+    {"id": "T08", "name": "마감 브리핑은 한 번만", "scenario": "A_기본흐름", "step": 10, "expect": {"no_records": true}},
+    {"id": "T09", "name": "공고 띄어쓰기만 바뀜 → 침묵", "scenario": "B_공고변경", "step": 3, "expect": {"decision": "silent", "prefilter": "blocked"}},
+    {"id": "T10", "name": "공고에 기준 추가 → 바뀐 기준만 말함", "scenario": "B_공고변경", "step": 4, "expect": {"decision": "memo", "said_only_new": true}},
+    {"id": "T11", "name": "배점 없는 공고 → 배점 지어내지 않고 문의 초안(승인 대기)", "scenario": "C_배점없음_문의거부", "step": 1, "expect": {"decision": "checklist", "no_points": true, "pending_min": 1}},
+    {"id": "T12", "name": "문의 거부 → 같은 문의 다시 제안 안 함", "scenario": "C_배점없음_문의거부", "step": 3, "expect": {"pending_max": 0}},
+    {"id": "T13", "name": "선호 바꿈(1개, 개인화 우선) → 1개만, 개인화 먼저", "scenario": "D_개인화_선호변경", "step": 2, "expect": {"decision": "memo", "said_max": 1, "first_said_title": "개인화"}}
+  ]
+}
