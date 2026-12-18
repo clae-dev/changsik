@@ -1,0 +1,6 @@
+[
+  {"do": "copy", "contest": "langchain-hackathon", "from": "langchain/공고_대회페이지.md", "to": "공고/대회페이지.md"},
+  {"do": "copy", "contest": "langchain-hackathon", "from": "langchain/설명서_v1.md", "to": "제출물/설명서.md"},
+  {"do": "copy", "contest": "langchain-hackathon", "from": "langchain/설명서_v1_다시저장.md", "to": "제출물/설명서.md"},
+  {"do": "copy", "contest": "langchain-hackathon", "from": "langchain/설명서_v2.md", "to": "제출물/설명서.md"}
+]

@@ -3,6 +3,8 @@
   scan   [대회]          폴더 한 번 훑고 끝
   watch  [대회] [--every 초]  계속 지켜봄 (Ctrl+C 로 끔)
   replay <이벤트 파일.json>   기록해 둔 이벤트를 순서대로 다시 흘림 (심사 재현용)
+  reject   <대회> <지적번호> <이유>   그 지적 거절. 이 대회에서 다시 말 안 함
+  unreject <대회> <지적번호>          거절 취소
   log    [--last N]      실행 기록 보기
 """
 import argparse
@@ -13,7 +15,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import paths, events, dispatch, runlog, term, handlers  # noqa: F401 (handlers 는 등록용)
+from . import paths, events, dispatch, runlog, term, review, store, handlers  # noqa: F401 (handlers 는 등록용)
 
 
 def _contests(name: str | None) -> list[str]:
@@ -54,6 +56,14 @@ def cmd_watch(a):
         term.info("그만 봄")
 
 
+def _find_by_title(contest, match, status):
+    cl = {i["id"]: i for i in store.load_checklist(contest)["items"]}
+    for f in store.load_findings(contest):
+        if f["status"] == status and match in cl.get(f["item_id"], {}).get("title", ""):
+            return f
+    return None
+
+
 def cmd_replay(a):
     """이벤트 파일 형식 (리스트, 위에서부터 순서대로)
 
@@ -83,10 +93,32 @@ def cmd_replay(a):
             meta = events.contest_meta(c)
             meta["deadline"] = s["deadline"]
             events.save_contest_meta(c, meta)
+        elif s["do"] in ("reject", "unreject"):
+            # 재생 파일 만들 때는 지적 번호를 모르니까 항목 이름 일부로 찾음
+            f = _find_by_title(c, s["match"], "open" if s["do"] == "reject" else "rejected")
+            if not f:
+                term.info(f"'{s['match']}' 에 맞는 지적 없음")
+                continue
+            ns = argparse.Namespace(contest=c, id=f["id"], reason=s.get("reason", ""))
+            (cmd_reject if s["do"] == "reject" else cmd_unreject)(ns)
         elif s["do"] == "clock":
             run_once(c, now=datetime.fromisoformat(s["now"]))
         else:
             term.info(f"모르는 단계라 건너뜀: {s['do']}")
+
+
+def cmd_reject(a):
+    f = review.reject(a.contest, a.id, a.reason)
+    term.info(f"{a.id} 거절함 · 이 대회에서 다시 말 안 함" if f else f"{a.id} 못 찾음")
+    runlog.write({"contest": a.contest, "event": {"kind": "cmd", "path": f"reject {a.id}"},
+                  "decision": "rejected" if f else "error", "reason": a.reason})
+
+
+def cmd_unreject(a):
+    f = review.unreject(a.contest, a.id)
+    term.info(f"{a.id} 거절 취소 · 다음 점검 때 다시 후보로" if f else f"{a.id} 거절된 게 아님")
+    runlog.write({"contest": a.contest, "event": {"kind": "cmd", "path": f"unreject {a.id}"},
+                  "decision": "unrejected" if f else "error", "reason": "거절 취소"})
 
 
 def cmd_log(a):
@@ -102,6 +134,9 @@ def main(argv=None):
     w = sub.add_parser("watch"); w.add_argument("contest", nargs="?")
     w.add_argument("--every", type=float, default=3.0); w.set_defaults(fn=cmd_watch)
     r = sub.add_parser("replay"); r.add_argument("file"); r.set_defaults(fn=cmd_replay)
+    rj = sub.add_parser("reject"); rj.add_argument("contest"); rj.add_argument("id")
+    rj.add_argument("reason"); rj.set_defaults(fn=cmd_reject)
+    ur = sub.add_parser("unreject"); ur.add_argument("contest"); ur.add_argument("id"); ur.set_defaults(fn=cmd_unreject)
     l = sub.add_parser("log"); l.add_argument("--last", type=int, default=20); l.set_defaults(fn=cmd_log)
 
     a = p.parse_args(argv)

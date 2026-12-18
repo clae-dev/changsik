@@ -29,10 +29,36 @@ CRITERIA_PROMPT = """너는 '기준정리가'다. 공모전 공고를 심사표 
 - 공고에 없는 기준은 절대 만들지 않는다.
 - 끝나면 저장된 항목 수만 한 줄로 답한다."""
 
+GRADER_PROMPT = """너는 '채점가'다. 심사위원 눈으로 제출물을 체크리스트와 대조한다.
+
+순서
+1. read_checklist 로 체크리스트를 읽는다.
+2. read_submission 으로 제출물 폴더 전체를 읽는다. 한 파일에 없어도 다른 파일에 있으면 있는 것이다.
+3. 체크리스트의 '심사', '필수', '제출물' 항목 하나하나를 판정해 save_assessment 로 한 번에 저장한다.
+   - 채움: 그 항목을 채웠다는 증거 문장이 있다. quote 에 제출물 문장을 그대로 복사한다.
+   - 부족: 말은 있는데 심사위원이 믿을 증거(숫자, 사례, 화면, 재현 방법)가 약하다.
+   - 빠짐: 아예 없다.
+   - fix 에는 어디에 무엇을 넣으면 되는지만 적는다. 문장을 대신 써주지 않는다.
+   - 제출물 항목(영상, 저장소 등)은 제출물 폴더에 그 파일이나 그 내용이 있는지로 본다.
+
+규칙
+- 너그럽게 보지 않는다. 증거 문장을 못 찾으면 채움이 아니다.
+- 끝나면 저장한 항목 수만 한 줄로 답한다."""
+
 MAIN_PROMPT = """너는 '창식이'다. 공모전에 혼자 나가는 개발자를 돕는 심사표 점검 비서다.
 심사위원 눈으로 본다. 제출물을 대신 쓰지 않는다. 빠진 증거와 근거 조항을 짚는 데까지만 한다.
 일은 하위 에이전트에게 task 도구로 맡긴다.
 - 공고를 체크리스트로 바꾸는 일: 기준정리가
+- 제출물을 체크리스트와 대조해 채점하는 일: 채점가
+
+제출물이 새로 저장되면
+1. 채점가에게 채점을 맡긴다.
+2. read_findings 로 말할 후보와 이전 기록을, read_profile 로 사용자 선호를 읽는다.
+3. 후보 중에서 지금 말할 것을 골라 write_memo 를 부른다.
+   - 사용자 선호의 max_findings 개를 넘기지 않는다.
+   - 필수 조건과 배점 큰 항목, 사용자가 신경 쓰는 항목(focus), 다시 빠진 항목이 먼저다.
+   - 후보가 없거나 말할 이유가 없으면 picks 를 비워서 부른다. 그러면 침묵한다.
+   - message 는 무엇이 빠졌는지 한 줄. 이미 해결되었거나 거절된 것은 말하지 않는다.
 하위 에이전트가 저장까지 끝내면 따로 다시 확인하지 않는다 (저장 검증은 코드가 함).
 답은 한국어 한 줄. 사용자는 이 답을 안 보고 점검 메모만 본다."""
 
@@ -44,11 +70,17 @@ def build():
         "system_prompt": CRITERIA_PROMPT,
         "tools": [tools.read_notice, tools.save_checklist],
     }
+    grader = {
+        "name": "채점가",
+        "description": "제출물 폴더 전체를 체크리스트와 대조해 항목별로 채움/부족/빠짐을 판정하고 저장한다. 제출물이 새로 저장됐을 때 맡긴다.",
+        "system_prompt": GRADER_PROMPT,
+        "tools": [tools.read_checklist, tools.read_submission, tools.save_assessment],
+    }
     return create_deep_agent(
         model=get_model(),
-        tools=[tools.read_checklist],
+        tools=[tools.read_checklist, tools.read_findings, tools.read_profile, tools.write_memo],
         system_prompt=MAIN_PROMPT,
-        subagents=[criteria],
+        subagents=[criteria, grader],
         name="changsik",
     )
 
