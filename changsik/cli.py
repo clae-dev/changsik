@@ -13,7 +13,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import paths, events, dispatch, runlog, term
+from . import paths, events, dispatch, runlog, term, handlers  # noqa: F401 (handlers 는 등록용)
 
 
 def _contests(name: str | None) -> list[str]:
