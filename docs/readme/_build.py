@@ -36,9 +36,38 @@ term = f"""<html><body style="margin:0;background:#f7f5ef"><div style="width:150
 <div style="padding:20px 24px 12px"><i style="display:inline-block;width:14px;height:14px;border-radius:7px;background:#ec6a5e;margin-right:9px"></i><i style="display:inline-block;width:14px;height:14px;border-radius:7px;background:#f4be4f;margin-right:9px"></i><i style="display:inline-block;width:14px;height:14px;border-radius:7px;background:#61c554"></i></div>
 <div style="font-family:'D2Coding','Cascadia Mono',Consolas,monospace;font-size:21px;line-height:36px;padding:0 32px">{''.join(rows)}</div></div></div></body></html>"""
 
+# 흐름 그림. 주황 테두리 = 코드가 정하는 곳, 남색 = 에이전트가 판단하는 곳
+def box(t, sub, kind):
+    st = {"code": "background:#fff;border:2.5px solid #e8801a;color:#14212b",
+          "agent": "background:#0b3a57;border:2.5px solid #0b3a57;color:#fff",
+          "io": "background:#efeadd;border:2.5px solid #efeadd;color:#14212b"}[kind]
+    sc = "#c9d6de" if kind == "agent" else "#6b7780"
+    return (f'<div style="{st};border-radius:14px;padding:18px 20px;min-width:150px;text-align:center;white-space:nowrap">'
+            f'<div style="font-size:24px;font-weight:700">{t}</div>'
+            f'<div style="font-size:17px;font-weight:500;color:{sc};margin-top:6px;line-height:25px">{sub}</div></div>')
+
+
+AR = '<div style="font-size:30px;color:#9aa5ac;padding:0 10px">→</div>'
+COL = 'display:flex;flex-direction:column;gap:14px'
+flow = f"""<html><body style="margin:0;background:#f7f5ef;font-family:{FONT}">
+<div style="width:1600px;padding:48px 24px 40px;box-sizing:border-box">
+<div style="display:flex;align-items:center;justify-content:center">
+{box("폴더 변화", "공고 · 제출물<br>마감 시각", "io")}{AR}
+{box("사전 차단", "내용 그대로면<br>모델 안 부르고 침묵", "code")}{AR}
+<div style="{COL}">{box("메인 에이전트", "Deep Agents", "agent")}
+<div style="display:flex;gap:14px">{box("기준정리가", "공고 → 체크리스트", "agent")}{box("채점가", "제출물 × 체크리스트", "agent")}</div></div>{AR}
+{box("지적 규칙", "새로 빠진 것만 통과<br>말한 · 고친 · 거절한 것 제외", "code")}{AR}
+<div style="{COL}">{box("점검 메모", "빠진 것 최대 3개", "io")}{box("침묵", "말할 게 없을 때", "io")}{box("승인 대기", "밖으로 나가는 글", "io")}</div>
+</div>
+<div style="display:flex;gap:34px;justify-content:center;margin-top:34px;font-size:18px;color:#6b7780;font-weight:500">
+<span><i style="display:inline-block;width:16px;height:16px;border-radius:5px;border:2.5px solid #e8801a;vertical-align:-3px;margin-right:8px;box-sizing:border-box"></i>코드가 정함</span>
+<span><i style="display:inline-block;width:16px;height:16px;border-radius:5px;background:#0b3a57;vertical-align:-3px;margin-right:8px"></i>에이전트가 판단함</span>
+<span>모든 실행은 runs/log.jsonl 과 LangSmith trace 에 남음</span></div>
+</div></body></html>"""
+
 with sync_playwright() as p:
     br = p.chromium.launch()
-    for name, html, w, h in (("banner", banner, 1600, 560), ("terminal", term, 1500, 400)):
+    for name, html, w, h in (("banner", banner, 1600, 560), ("terminal", term, 1500, 400), ("flow", flow, 1600, 400)):
         f = HERE / f"_{name}.html"; f.write_text(html, encoding="utf-8")
         pg = br.new_page(viewport={"width": w, "height": h})
         pg.goto(f.as_uri()); pg.wait_for_timeout(500)

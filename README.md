@@ -82,22 +82,9 @@ python -m changsik report                                 # 시험표 + 비교�
 
 ## 어떻게 도나
 
-```mermaid
-flowchart LR
-    A[폴더 변화<br>공고 · 제출물 · 마감 시각] --> B{사전 차단<br>코드}
-    B -- 내용 그대로 --> S[침묵<br>모델 안 부름]
-    B -- 바뀜 --> M[메인 에이전트<br>Deep Agents]
-    M --> C[기준정리가<br>공고 → 체크리스트]
-    M --> G[채점가<br>제출물 × 체크리스트]
-    C --> R{지적 규칙<br>코드}
-    G --> R
-    R --> O1[점검 메모]
-    R --> O2[침묵]
-    R --> O3[승인 대기]
-    O1 --> L[(실행 기록<br>+ LangSmith trace)]
-    O2 --> L
-    O3 --> L
-```
+<p align="center">
+  <img src="docs/readme/flow.png" alt="창식이 흐름" width="100%">
+</p>
 
 **판정은 에이전트가 하고, 말할지 말지는 코드가 정함.** 모델 기분에 안 맡김 (`changsik/review.py`).
 
