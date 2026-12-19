@@ -2,20 +2,21 @@
 
 `python -m changsik replay examples/replay_00_full.json` 한 번 돌린 기록 그대로임 (2026-12-20).
 원본은 `log.jsonl`, 화면에 찍힌 건 `터미널출력.txt`, 그때 나온 점검 메모는 `메모/`.
-trace 주소는 LangSmith 로그인해야 열림.
+trace 주소는 공개 링크라 로그인 없이 열림.
+거절했다가 취소한 기록은 `거절취소/`, 내 제출물로 돌려본 기록은 `내제출물점검/`.
 
 | # | 단계 | 입력 이벤트 | 사전 차단 | 최종 결정 | 말한 것 | 도구 호출 | 토큰(in/out) | trace |
 |---:|---:|---|---|---|---|---|---:|---|
-| 1 | 2 | E1 공고/대회페이지.md | pass | 체크리스트 만듦 | - | task → read_checklist | 43718 / 3966 | [c957317f](https://smith.langchain.com/o/1cb90846-e972-4264-a302-c7e060061ae1/projects/p/26776f46-b49f-4622-97cf-b0989941fb48/r/c957317f-541d-4ab0-8c67-b17fa2ca40e4) |
-| 2 | 3 | E2 제출물/설명서.md | pass | 점검 메모 남김 | F-0002, F-0006, F-0007 | task → read_findings → read_profile → write_memo | 66752 / 8136 | [2b7fee2a](https://smith.langchain.com/o/1cb90846-e972-4264-a302-c7e060061ae1/projects/p/26776f46-b49f-4622-97cf-b0989941fb48/r/2b7fee2a-71c0-4332-b3f4-caef0723edbb) |
+| 1 | 2 | E1 공고/대회페이지.md | pass | 체크리스트 만듦 | - | task → read_checklist | 43718 / 3966 | [c957317f](https://smith.langchain.com/public/13ad22a4-f4b4-4da8-a13d-50db6eeac442/r) |
+| 2 | 3 | E2 제출물/설명서.md | pass | 점검 메모 남김 | F-0002, F-0006, F-0007 | task → read_findings → read_profile → write_memo | 66752 / 8136 | [2b7fee2a](https://smith.langchain.com/public/21f0506e-000d-4e46-8060-3ded936cb4f4/r) |
 | 3 | 4 | - 제출물/설명서.md | blocked | 침묵 | - | 모델 안 부름 | - | - |
-| 4 | 5 | E2 제출물/설명서.md | pass | 점검 메모 남김 | F-0008, F-0009, F-0010 | task → read_findings → read_profile → write_memo | 60734 / 5916 | [05207e69](https://smith.langchain.com/o/1cb90846-e972-4264-a302-c7e060061ae1/projects/p/26776f46-b49f-4622-97cf-b0989941fb48/r/05207e69-e99a-40ef-843e-0fd29a483a5e) |
+| 4 | 5 | E2 제출물/설명서.md | pass | 점검 메모 남김 | F-0008, F-0009, F-0010 | task → read_findings → read_profile → write_memo | 60734 / 5916 | [05207e69](https://smith.langchain.com/public/3f4323f2-757f-4cd6-a70b-cb2aaf546de1/r) |
 | 5 | 6 | cmd reject F-0002 | - | 거절 반영 | - | 모델 안 부름 | - | - |
-| 6 | 7 | E2 제출물/설명서.md | pass | 점검 메모 남김 | F-0001, F-0011, F-0012 | task → read_findings → read_profile → write_memo | 65228 / 8642 | [ff995a2a](https://smith.langchain.com/o/1cb90846-e972-4264-a302-c7e060061ae1/projects/p/26776f46-b49f-4622-97cf-b0989941fb48/r/ff995a2a-e23a-4c4a-9da7-197ca9c918f4) |
+| 6 | 7 | E2 제출물/설명서.md | pass | 점검 메모 남김 | F-0001, F-0011, F-0012 | task → read_findings → read_profile → write_memo | 65228 / 8642 | [ff995a2a](https://smith.langchain.com/public/6efb1112-32da-4606-8843-87f806b47df8/r) |
 | 7 | 8 | - 공고/대회페이지.md | blocked | 침묵 | - | 모델 안 부름 | - | - |
-| 8 | 9 | E3 공고/대회페이지.md | pass | 점검 메모 남김 | F-0016 | task → task → read_findings → read_profile → write_memo | 86181 / 9178 | [a6b901a7](https://smith.langchain.com/o/1cb90846-e972-4264-a302-c7e060061ae1/projects/p/26776f46-b49f-4622-97cf-b0989941fb48/r/a6b901a7-2ca9-4845-8003-3506ccf19364) |
+| 8 | 9 | E3 공고/대회페이지.md | pass | 점검 메모 남김 | F-0016 | task → task → read_findings → read_profile → write_memo | 86181 / 9178 | [a6b901a7](https://smith.langchain.com/public/920e403b-0327-4e1a-a5c7-0422cdc5fbbd/r) |
 | 9 | 10 | E4 마감 24시간 전 (시계) | pass | 마감 브리핑 | F-0008, F-0009, F-0010, F-0011, F-0012, F-0013, F-0014, F-0015, F-0016 | 모델 안 부름 | - | - |
-| 10 | 11 | E1 공고/공고.md | pass | 체크리스트 만듦 | - | task → read_checklist → read_checklist → request_post_question | 43242 / 2593 | [9bd162a3](https://smith.langchain.com/o/1cb90846-e972-4264-a302-c7e060061ae1/projects/p/26776f46-b49f-4622-97cf-b0989941fb48/r/9bd162a3-fa35-4439-a126-0949d8086d13) |
+| 10 | 11 | E1 공고/공고.md | pass | 체크리스트 만듦 | - | task → read_checklist → read_checklist → request_post_question | 43242 / 2593 | [9bd162a3](https://smith.langchain.com/public/0535880b-a4b2-4a80-8e50-e4c36a14b9e5/r) |
 | 11 | 12 | cmd deny Q-1220014429 | - | 문의 거부 반영 | - | 모델 안 부름 | - | - |
 | 12 | 13 | - 공고/공고_다시받음.md | blocked | 침묵 | - | 모델 안 부름 | - | - |
 

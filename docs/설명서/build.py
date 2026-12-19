@@ -35,6 +35,8 @@ for r in runs:
         d = case_pass.setdefault(c["id"], {"name": c["name"], "ok": 0})
         d["ok"] += 1 if c["ok"] else 0
 # 고치기 전에 돌린 결과. 실패가 나왔던 걸 숨기지 않고 같이 적으려고 따로 읽음
+# 판정 시험 (tests/판정시험.py) 결과. 초안을 여러 번 점검시켜서 없는 걸 있다고 하는지 본 것
+J = json.loads((ROOT / "tests" / "판정시험_자료" / "결과.json").read_text(encoding="utf-8"))
 pre = [json.loads(Path(p).read_text(encoding="utf-8")) for p in sorted(glob.glob(str(ROOT / "tests" / "수정전" / "결과_*.json")))]
 pre_pass, pre_total = sum(r["passed"] for r in pre), sum(r["total"] for r in pre)
 log = [json.loads(l) for l in (ROOT / "실행기록" / "log.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -229,7 +231,7 @@ f"""<p class="s">말해야 할 때 말하고, 침묵해야 할 때 침묵했는�
 {table(["실패", "원인", "조치"], [
 ["T11 · T12 문의 초안 누락", "문의 제안을 에이전트 판단에만 맡김", "빠뜨리면 코드가 올린다"],
 ["T10 새 기준에 침묵", "점검 도중 체크리스트를 다시 만들어 항목 번호가 바뀜", "점검 중 잠금, 비슷한 인용문은 같은 항목으로 본다"]], "t fx")}
-<p class="note">행동 규칙을 본 시험이다. 항목별 판정(채움 · 부족 · 빠짐)을 사람이 단 정답과 비교한 것은 아니다. 수정 전 결과는 tests/수정전/, 재현은 <code>python -m changsik report</code></p>"""))
+<p class="note">위는 행동 규칙을 본 시험이다. 판정 자체는 따로 봤다. 세 문단짜리 초안을 {J["n"]}회 점검시켰을 때 없는 것을 있다고 한 판정은 {J["filled"][0]} / {J["filled"][1]}건, 핵심 낱말이 초안에 없는 항목을 빠짐으로 잡은 것은 {J["miss_ok"][0]} / {J["miss_ok"][1]}건, 반복해도 같은 판정은 {J["same"][0]} / {J["same"][1]}건이다. 정답은 낱말 검색으로 정했고 사람이 단 정답과 비교한 것은 아니다. 재현은 <code>python -m changsik report</code>, <code>python tests/판정시험.py</code></p>"""))
 
 # 8쪽 선호 변경 전후는 가장 최근 시험 회차의 T02(기본 선호) · T13(바꾼 선호) 결과를 그대로 씀
 def said_of(cid):
@@ -272,7 +274,7 @@ f"""{term(4, 7, skip=(5,))}
 ["거절 · 거부 반영", kinds.get("rejected", 0) + kinds.get("denied", 0)],
 ["마감 브리핑", kinds.get("briefing", 0)]], "t rc")}</div>
 <div class="trace"><img src="trace.png"><span>LangSmith trace 화면 (내 설명서 v2를 점검한 실행). 메인 → task → 채점가 순서와 단계마다 걸린 시간, 토큰이 남는다</span></div></div>
-<p class="note">runs/log.jsonl 한 줄이 실행 한 번이다. 모델을 부른 실행은 LangSmith trace와 번호로 이어진다. 12건 전부 저장소 실행기록/ 폴더에 있고, 이 설명서 자체를 점검한 기록은 실행기록/내제출물점검/ 에 있다.</p>"""))
+<p class="note">runs/log.jsonl 한 줄이 실행 한 번이다. 모델을 부른 실행은 LangSmith trace와 번호로 이어지고, 기록표의 trace 주소는 로그인 없이 열린다. 12건 전부 저장소 실행기록/ 폴더에 있고, 이 설명서 자체를 점검한 기록은 실행기록/내제출물점검/ 에 있다.</p>"""))
 
 # 10 재현 한계
 P.append(page(10, "재현 · 범위 · 한계", "한 줄로 다시 돌려 볼 수 있다",
@@ -286,7 +288,7 @@ python -m changsik report                                  # 시험표 {total}�
 <ul><li>폴더 감시 · 이벤트 재생 · 사전 차단</li><li>원문 인용 대조, 항목 번호 고정</li><li>지적 기록과 침묵 · 반복 · 거절 규칙</li><li>공고 변경 비교, 마감 브리핑, 문의 승인 흐름</li><li>지난 대회 이력에서 패턴 뽑기</li><li>시험표와 비교군, 점검 메모 (md · HTML)</li></ul></div></div>
 <h2>알려진 한계</h2>
 {table(["한계", "지금 상태"], [
-["판정 자체의 정확도", "채움 · 부족 · 빠짐 판정을 사람이 단 정답과 비교하지 않았다. 시험표는 행동 규칙만 본다"],
+["판정 자체의 정확도", "채움 · 부족 · 빠짐 판정을 사람이 단 정답과 비교하지 않았다. 확인한 것은 없는 것을 있다고 하지 않는지와 반복 일관성까지다"],
 ["실행마다 흔들림", f"수정 전 시험에서 {pre_total}건 중 {pre_total - pre_pass}건이 실패했다. 같은 공고에서 체크리스트 항목 수가 18~21개로 달라졌다. 모델(claude-haiku-5-5)이 temperature를 받지 않아 코드 대조로 막았다"],
 ["읽지 못하는 것", "영상, 그림 속 글자 (이미지 PDF, 그림만 있는 PPT). 영상은 대본 파일로 대신 넣어야 한다"],
 ["자동 게시", "하지 않는다. 승인한 문의는 outbox 폴더에 글로만 남는다"],

@@ -96,7 +96,9 @@ def on_submission(event, only_items=None, note=""):
     c_ = review.counts(store.load_findings(c))
     base = {"version": S["version"], "score_range": rng, "resolved_now": res["resolved_now"],
             "reopened": res["reopened"], "candidates": [f["id"] for f in res["candidates"]],
-            "dropped_picks": S.get("dropped_picks", []), **out}
+            "dropped_picks": S.get("dropped_picks", []),
+            # 항목별 판정도 기록에 남김. 사람이 단 정답이랑 나중에 비교하려고 (tests/판정시험.py)
+            "assess": {k: v.get("status") for k, v in sorted(S.get("assess", {}).items())}, **out}
     if S.get("truncated"):
         # 너무 길어서 앞부분만 읽은 파일이 있으면 기록에 남김 (뒤쪽 증거를 못 봤을 수 있음)
         base["truncated"] = sorted(S["truncated"])
