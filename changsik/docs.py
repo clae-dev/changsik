@@ -9,6 +9,9 @@ from pathlib import Path
 
 
 def read_text(p: Path) -> str:
+    """파일에서 글자만 뽑음. pdf 는 [n쪽], pptx 는 [n장] 표시를 붙여서 나중에 '어디에 있다'를 짚을 수 있게 함
+
+    그림 속 글자는 못 읽음 (이미지 PDF, 그림만 있는 PPT)"""
     ext = p.suffix.lower()
     if ext in (".md", ".txt", ".json"):
         return p.read_text(encoding="utf-8", errors="replace")
@@ -47,5 +50,6 @@ def norm(s: str) -> str:
 
 
 def contains(haystack: str, quote: str) -> bool:
+    """인용문이 원문에 진짜 있는지. 띄어쓰기 · 따옴표 차이는 봐줌. 너무 짧은 인용(4자 미만)은 우연히 맞을 수 있어서 인정 안 함"""
     q = norm(quote)
     return len(q) >= 4 and q in norm(haystack)

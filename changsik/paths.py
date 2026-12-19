@@ -21,10 +21,12 @@ MEMO_DIR = "메모"
 
 
 def contest_dir(name: str) -> Path:
+    """대회 폴더"""
     return CONTESTS / name
 
 
 def state_dir(name: str) -> Path:
+    """대회 폴더 안 state/ (체크리스트, 지적 기록 등). 없으면 만듦"""
     d = contest_dir(name) / STATE_DIR
     d.mkdir(parents=True, exist_ok=True)
     return d

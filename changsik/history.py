@@ -49,6 +49,7 @@ def _review_one(name: str, src: Path) -> dict:
 
 
 class Pattern(BaseModel):
+    """여러 대회에서 같이 빠진 습관 하나"""
     name: str = Field(description="짧은 이름. 예: 정량 근거 없음")
     keywords: list[str] = Field(description="새 대회 체크리스트 항목에서 이 패턴을 알아볼 짧은 낱말 3~6개")
     seen_in: list[str] = Field(description="이 패턴이 나온 대회 이름들 (2개 이상)")
@@ -56,10 +57,12 @@ class Pattern(BaseModel):
 
 
 class Patterns(BaseModel):
+    """모델한테 받을 모양 (패턴 목록)"""
     patterns: list[Pattern]
 
 
 def _find_patterns(summaries: list[dict]) -> list[dict]:
+    """대회별 빠진 항목을 모델한테 한 번 보여주고 공통 습관만 묶게 함. 결과는 코드로 한 번 더 거름"""
     llm = get_model().with_structured_output(Patterns)
     prompt = ("아래는 한 사람이 지난 공모전들에서 심사표 대비 빠뜨렸던 항목들이다.\n"
               "두 개 이상의 대회에서 공통으로 나타난 빠짐 습관만 패턴으로 묶어라. 한 대회에만 있는 건 버린다.\n"
@@ -78,6 +81,7 @@ def _find_patterns(summaries: list[dict]) -> list[dict]:
 
 
 def build():
+    """이력 폴더의 대회를 하나씩 다시 점검하고 패턴까지 뽑음"""
     summaries = []
     for d in sorted(HIST.iterdir()):
         src = d / "원본"
@@ -105,6 +109,7 @@ def rebuild_patterns():
 
 
 def save_patterns(summaries):
+    """패턴 뽑아서 patterns.yaml 로 저장"""
     pats = _find_patterns(summaries)
     (HIST / "patterns.yaml").write_text(
         yaml.safe_dump({"patterns": pats}, allow_unicode=True, sort_keys=False), encoding="utf-8")
@@ -114,5 +119,6 @@ def save_patterns(summaries):
 
 
 def load_patterns() -> list[dict]:
+    """저장해둔 패턴 읽기. 없으면 빈 목록"""
     p = HIST / "patterns.yaml"
     return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("patterns", []) if p.exists() else []

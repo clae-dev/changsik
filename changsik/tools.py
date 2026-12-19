@@ -25,10 +25,12 @@ SESSION: dict = {}
 
 
 def _c() -> str:
+    """지금 보고 있는 대회 이름"""
     return CURRENT["contest"]
 
 
 def notice_text() -> str:
+    """공고 폴더 파일 전부 이어붙인 글. 인용 대조할 때 원문으로 씀"""
     parts = []
     for p in _files(_c(), paths.NOTICE_DIR):
         parts.append(f"===== 공고 파일: {p.name} =====\n{read_text(p)}")
@@ -54,6 +56,7 @@ def read_checklist() -> str:
 # ---------------- 쓰기 ----------------
 
 class ChecklistItem(BaseModel):
+    """기준정리가가 넘겨줄 체크리스트 항목 하나"""
     kind: Literal["심사", "필수", "제출물", "가점없음", "마감", "기타"] = Field(
         description="심사=배점 있는 심사 항목, 필수=최소 구현 범위 같은 꼭 지켜야 할 조건, 제출물=내야 하는 파일")
     title: str = Field(description="짧은 이름. 예: 판단 정확성")
@@ -117,12 +120,14 @@ def _points_in_notice(src: str, quote: str, points: int) -> bool:
 
 def store_key(d: dict) -> str:
     # 항목 이름은 모델이 매번 조금씩 다르게 붙여서, 원문 인용(안 바뀜)을 열쇠로 씀
+    """항목 번호 고정용 열쇠. 인용문(공백 뺀 것)이 같으면 같은 항목으로 봄 → 다시 뽑아도 번호 유지"""
     return norm(d["quote"])
 
 
 # ---------------- 제출물 점검 (E2) ----------------
 
 def submission_text() -> str:
+    """제출물 폴더 파일 전부 이어붙인 글. 증거 문장 대조할 때 씀"""
     parts = []
     for p in _files(_c(), paths.SUBMIT_DIR):
         parts.append(f"===== 제출물 파일: {p.name} =====\n{read_text(p)}")
@@ -136,6 +141,7 @@ def read_submission() -> str:
 
 
 def load_profile() -> dict:
+    """내 선호(profile.yaml) + 지난 대회 패턴(patterns.yaml) 합쳐서 줌"""
     p = paths.PROFILE / "profile.yaml"
     prof = (yaml.safe_load(p.read_text(encoding="utf-8")) if p.exists() else None) or {}
     from .history import load_patterns
@@ -150,6 +156,7 @@ def read_profile() -> str:
 
 
 class Assessment(BaseModel):
+    """채점가가 넘겨줄 판정 하나 (항목마다 채움 / 부족 / 빠짐)"""
     item_id: str = Field(description="체크리스트 항목 id. 예: C-03")
     status: Literal["채움", "부족", "빠짐"] = Field(description="채움=증거가 분명함, 부족=언급은 있는데 증거가 약함, 빠짐=없음")
     file: str | None = Field(None, description="증거가 있는 제출물 파일 이름")
@@ -211,6 +218,7 @@ def read_findings() -> str:
 
 
 class Pick(BaseModel):
+    """메인 에이전트가 메모에 넣겠다고 고른 지적 하나"""
     finding_id: str
     message: str = Field(description="사용자에게 할 말 한 줄. 무엇이 빠졌는지만. 고친 문장을 대신 써주지 않는다")
 

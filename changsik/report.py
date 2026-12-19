@@ -23,6 +23,7 @@ TESTS = paths.ROOT / "tests"
 
 
 def _run_scenario(name: str, sc: dict) -> Path:
+    """시나리오 하나를 빈 임시 폴더에서 재생. 시험끼리 상태 안 섞이게 매번 새 폴더"""
     home = Path(tempfile.mkdtemp(prefix=f"changsik_test_{name}_"))
     steps = []
     for s in sc["steps"]:
@@ -42,6 +43,7 @@ def _run_scenario(name: str, sc: dict) -> Path:
 
 
 def _load(home: Path):
+    """재생 끝난 폴더에서 실행 기록이랑 최종 상태 읽어옴"""
     log = [json.loads(l) for l in (home / "runs" / "log.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     state = {}
     for c in (home / "contests").iterdir():
@@ -56,7 +58,9 @@ def _load(home: Path):
 
 
 def _check(case, recs, all_log, state) -> tuple[bool, str]:
+    """사례 하나 채점. 그 단계에서 나온 기록이 기대 행동(expect)이랑 맞는지. 돌려주는 건 (통과 여부, 비고)"""
     e = case["expect"]
+    # 한 단계에 기록이 여러 줄일 수 있음. 명령 기록(거절 · 승인) 빼고 마지막 이벤트 기록을 봄
     main = [r for r in recs if r.get("decision") not in ("rejected", "denied", "approved", "unrejected")]
     r = main[-1] if main else {}
     c = state[r["contest"]] if r.get("contest") in state else next(iter(state.values()))
@@ -67,6 +71,7 @@ def _check(case, recs, all_log, state) -> tuple[bool, str]:
     ok = True
 
     def fail(msg):
+        """실패 표시하고 이유 적어둠"""
         nonlocal ok
         ok = False
         notes.append(msg)
@@ -83,6 +88,7 @@ def _check(case, recs, all_log, state) -> tuple[bool, str]:
         fail(f"사전차단 {r.get('prefilter')}")
     if "said_max" in e and len(said) > e["said_max"]:
         fail(f"지적 {len(said)}개 > {e['said_max']}")
+    # 이 단계 전에 메모로 말한 지적이 이번에 또 나오면 반복
     if e.get("no_repeat"):
         before = {x for q in all_log if q.get("step", 0) < case["step"] for x in q.get("said", [])
                   if q.get("decision") == "memo"}
@@ -99,6 +105,7 @@ def _check(case, recs, all_log, state) -> tuple[bool, str]:
         if set(said) & rej:
             fail(f"거절한 걸 말함 {sorted(set(said) & rej)}")
         notes.append(f"거절 {sorted(rej)}")
+    # 공고 변경: 말한 지적이 전부 추가 · 변경된 기준에 걸린 것이어야 함
     if e.get("said_only_new"):
         new = set(r.get("diff", {}).get("added", []) + r.get("diff", {}).get("changed", []))
         bad = [s for s in said if fmap.get(s, {}).get("item_id") not in new]
@@ -111,6 +118,7 @@ def _check(case, recs, all_log, state) -> tuple[bool, str]:
         if bad:
             fail(f"원문에 없는 인용 {bad}")
         notes.append(f"항목 {len(items)}개 전부 원문 인용 확인")
+    # 공고에 배점이 없는데 심사 항목에 숫자가 붙어 있으면 지어낸 것
     if e.get("no_points"):
         pts = [i for i in items.values() if i["kind"] == "심사" and i.get("points") is not None]
         if pts:
@@ -131,6 +139,7 @@ def _check(case, recs, all_log, state) -> tuple[bool, str]:
 # ---------------- 비교군 ----------------
 
 class NaiveOut(BaseModel):
+    """비교군 모델한테 받을 모양"""
     missing: list[str] = Field(description="빠진 항목의 체크리스트 id, 최대 3개")
 
 
@@ -143,6 +152,7 @@ def baseline(home_a: Path) -> dict:
     rejected = {f["item_id"] for f in fs if f["status"] == "rejected"}
     notice = read_text(paths.ROOT / "examples/langchain/공고_대회페이지.md")
     llm = get_model().with_structured_output(NaiveOut)
+    # 비교군은 기억이 없음. 버전마다 새로 묻고, 전에 한 말이 또 나오면 반복으로 셈
     said_before, repeats, rej_said, per = set(), 0, 0, []
     for v in ("v1", "v2", "v3"):
         sub = read_text(paths.ROOT / f"examples/langchain/설명서_{v}.md")
@@ -160,6 +170,7 @@ def baseline(home_a: Path) -> dict:
 
 
 def run(with_baseline: bool = True):
+    """시험표 전체 돌리고 결과를 tests/결과_*.json · md 로 저장"""
     sheet = json.loads((TESTS / "시험표.json").read_text(encoding="utf-8"))
     homes, logs, states = {}, {}, {}
     for name, sc in sheet["scenarios"].items():
@@ -197,6 +208,7 @@ def run(with_baseline: bool = True):
 
 
 def _write_md(o, path: Path):
+    """결과를 사람이 읽는 표로"""
     L = [f"# 시험표 결과 · {o['at']}", "",
          f"- 기대 행동 일치: **{o['passed']} / {o['total']}**",
          f"- 모델 실행 {o['model_runs']}번, 실행당 평균 토큰 {o['tokens_per_run']:,}",

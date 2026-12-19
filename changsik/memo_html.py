@@ -41,6 +41,7 @@ h2 b{color:#e8801a;font-size:20px;margin-left:6px}
 
 
 def render(d: dict) -> str:
+    """메모 내용(dict) → HTML 문자열. 사용자 글은 전부 escape 해서 넣음"""
     e = html.escape
     items = []
     for n, it in enumerate(d["items"], 1):

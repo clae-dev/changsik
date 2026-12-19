@@ -1,7 +1,11 @@
 """이벤트 종류별로 뭘 할지
 
-E1 공고 도착 → 기준정리가한테 체크리스트 맡김
-(E2 ~ E4 는 다음 단계에서 붙임)
+E1 공고 도착       → 기준정리가한테 체크리스트 맡김
+E2 제출물 새 버전  → 채점가한테 맡기고, 아직 안 말한 빠진 것만 메모로
+E3 공고 변경       → 체크리스트 다시 만들고 '진짜 새 기준'만 제출물에 대봄
+E4 마감 24시간 전  → 남은 필수 항목 한 번만 다시 (모델 안 씀)
+
+돌려주는 dict 가 그대로 실행 기록(runs/log.jsonl) 한 줄이 됨. decision 이 최종 결정
 """
 from . import agent, store, tools, review, memo, events, approval, paths
 from .events import _files
@@ -10,12 +14,15 @@ from .dispatch import HANDLERS
 
 
 def on_notice(event):
+    """E1 공고 도착 → 기준정리가한테 체크리스트 맡김. 체크리스트 버전이 안 올랐으면 저장 실패로 봄"""
+    # SESSION 은 이번 실행 동안만 쓰는 메모장. 전 실행 찌꺼기 안 남게 비우고 시작
     tools.SESSION.clear()
     before = store.load_checklist(event.contest)["version"]
     out = agent.run(event.contest, "공고가 새로 들어왔다. 기준정리가에게 체크리스트를 만들라고 맡겨라.")
     cl = store.load_checklist(event.contest)
     if cl["version"] == before:
         return {"decision": "error", "reason": "체크리스트가 저장 안 됨", **out}
+    # 화면에 "심사 5 · 필수 6" 처럼 종류별 개수 보여주려고
     kinds = {}
     for it in cl["items"]:
         kinds[it["kind"]] = kinds.get(it["kind"], 0) + 1
@@ -27,6 +34,9 @@ def on_notice(event):
 
 
 def on_submission(event, only_items=None, note=""):
+    """E2 제출물 새 버전 → 채점가한테 맡기고, 말할 게 있으면 메모 / 없으면 침묵
+
+    only_items 가 있으면 공고 변경(E3) 때문에 다시 보는 것. 그 항목만 말할 수 있음"""
     c = event.contest
     if not store.load_checklist(c)["items"]:
         return {"decision": "silent", "reason": "체크리스트가 아직 없음 (공고부터 넣어야 함)"}
@@ -39,8 +49,10 @@ def on_submission(event, only_items=None, note=""):
     tools.SESSION["version"] = meta["sub_version"]
     tools.SESSION["only_items"] = only_items
 
+    # only_items 는 도구 쪽(read_findings, write_memo)에서 후보 거를 때 봄
     msg = note or f"제출물이 새로 저장됐다 ({event.path}, v{meta['sub_version']}). 점검해라."
     out = agent.run(c, msg)
+    # 채점가가 save_assessment 를 부르면 review.apply 결과가 SESSION["review"] 에 들어와 있음
     S = tools.SESSION
     res = S.get("review")
     if res is None:
@@ -64,11 +76,13 @@ def on_submission(event, only_items=None, note=""):
             base["fallback"] = True
     tail = f"남은 {c_['open_told'] + c_['open_untold']} · 해결 {c_['resolved']} · 거절 {c_['rejected']}"
     if not S.get("picks"):
+        # 침묵해도 점수 범위는 이력에 남김 (다음 메모에 '이전 v2: ...' 로 나옴)
         memo.push_score(c, S["version"], rng)
         why = "새로 말할 것 없음"
         if res["resolved_now"]:
             why += f" (해결 {len(res['resolved_now'])}건은 기록만)"
         return {"decision": "silent", "reason": f"{why} · {tail}", **base}
+    # 터미널 · 기록에 "F-0009 [항목 이름] 한 말" 꼴로 남김
     fmap = {f["id"]: f for f in store.load_findings(c)}
     lines = [f'{p["finding_id"]} [{res["checklist"][fmap[p["finding_id"]]["item_id"]]["title"]}] {p["message"]}'
              for p in S["picks"]]
@@ -79,6 +93,7 @@ def on_submission(event, only_items=None, note=""):
 def on_notice_change(event):
     """공고가 바뀜 → 체크리스트 다시 만들고 차이만 봄. 내 제출물에 걸리는 게 있을 때만 말함"""
     c = event.contest
+    # 다시 만들기 전에 옛 체크리스트랑 옛 공고 본문을 잡아둠 (비교용)
     old = {i["id"]: i for i in store.load_checklist(c)["items"]}
     tp = paths.state_dir(c) / "notice_text.txt"
     old_text = tp.read_text(encoding="utf-8") if tp.exists() else ""
@@ -88,6 +103,7 @@ def on_notice_change(event):
     # 모델이 같은 공고에서도 항목을 조금씩 다르게 뽑아서, 인용문이 옛 공고에도 있던 거면 새 기준 아님
     added = [k for k in new if k not in old and not contains(old_text, new[k]["quote"])]
     removed = [k for k in old if k not in new]
+    # 같은 항목인데 배점이나 종류가 바뀐 것
     changed = [k for k in new if k in old and (new[k].get("points") != old[k].get("points") or new[k]["kind"] != old[k]["kind"])]
     diff = {"added": added, "removed": removed, "changed": changed}
     if removed:
@@ -100,6 +116,7 @@ def on_notice_change(event):
     if not (added or changed):
         why = "공고 사본은 바뀌었지만 기준은 그대로" if not removed else f"빠진 기준 {len(removed)}개만 정리 (말할 것 없음)"
         return {"decision": "silent", "reason": why, "diff": diff, **out}
+    # 제출물이 아직 없으면 대볼 게 없으니 기록만
     if not _files(c, paths.SUBMIT_DIR):
         return {"decision": "checklist", "reason": f"기준 변경 (추가 {len(added)} · 변경 {len(changed)}) · 제출물 없어서 기록만",
                 "diff": diff, **out}
@@ -107,6 +124,7 @@ def on_notice_change(event):
     rec = on_submission(event, only_items=set(added + changed),
                         note=f"공고가 바뀌어 기준이 추가/변경됐다: {names}. 바뀐 기준만 보고 내 제출물에 걸리는지 점검해라.")
     rec["diff"] = diff
+    # 체크리스트 다시 만드는 데 쓴 토큰은 따로 적어둠 (점검 토큰이랑 안 섞이게)
     rec["tokens_e3_rebuild"] = out["tokens"]
     return rec
 
@@ -126,12 +144,14 @@ def on_deadline(event):
     for f in left:
         it = cl[f["item_id"]]
         lines.append(f"- [{it['title']}] {f.get('fix') or f.get('why') or ''}  ({f['id']})")
+    # 브리핑은 날짜별 파일 하나. 한 번만 울리는 건 events.check_deadline 쪽에서 막음
     out = d / f"briefing_{event.at[:10]}.md"
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return {"decision": "briefing", "reason": f"남은 필수 {len(left)}개 재알림",
             "memo_path": str(out.relative_to(paths.HOME).as_posix()), "said": [f["id"] for f in left]}
 
 
+# 이벤트 종류 → 처리기 연결. dispatch.handle 이 이 표 보고 부름
 HANDLERS["E1"] = on_notice
 HANDLERS["E3"] = on_notice_change
 HANDLERS["E4"] = on_deadline

@@ -23,6 +23,7 @@ WATCH_EXT = {".md", ".txt", ".pdf", ".html", ".htm", ".docx", ".pptx", ".json"}
 
 @dataclass
 class Event:
+    """이벤트 하나. kind 는 E1 공고 도착 / E2 제출물 새 버전 / E3 공고 변경 / E4 마감 24시간 전"""
     kind: str                 # E1 ~ E4
     contest: str
     path: str | None = None   # 대회 폴더 기준 상대경로
@@ -30,6 +31,7 @@ class Event:
     detail: dict = field(default_factory=dict)
 
     def to_dict(self):
+        """실행 기록에 넣으려고 dict 로"""
         return asdict(self)
 
 
@@ -44,19 +46,23 @@ def file_hash(p: Path) -> str:
 
 
 def _snapshot_path(contest: str) -> Path:
+    """지난번에 본 파일 목록(해시) 저장 위치"""
     return paths.state_dir(contest) / "files.json"
 
 
 def load_snapshot(contest: str) -> dict:
+    """지난번에 본 파일 목록. 처음이면 빈 것"""
     p = _snapshot_path(contest)
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
 def save_snapshot(contest: str, snap: dict):
+    """이번에 본 파일 목록 저장"""
     _snapshot_path(contest).write_text(json.dumps(snap, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def _files(contest: str, sub: str) -> list[Path]:
+    """폴더 안에서 볼 파일만. 오피스 임시파일(~$)은 건너뜀"""
     d = paths.contest_dir(contest) / sub
     if not d.exists():
         return []
@@ -101,6 +107,7 @@ def scan(contest: str) -> tuple[list[Event], list[str]]:
 
 
 def _merge_notice_events(events: list[Event]) -> list[Event]:
+    """같은 종류 이벤트가 한 번에 여러 개면 하나로 묶고, 공고를 제출물보다 먼저 처리하게 정렬"""
     out, seen = [], set()
     for e in events:
         # 같은 종류가 한 번에 여러 개면 하나로 묶음 (제출물 폴더는 통째로 보니까 한 번이면 됨)
@@ -118,11 +125,13 @@ def _merge_notice_events(events: list[Event]) -> list[Event]:
 # ---------------- 마감 (E4) ----------------
 
 def contest_meta(contest: str) -> dict:
+    """대회별 설정 (마감 시각, 제출물 버전, 브리핑 했는지)"""
     p = paths.state_dir(contest) / "contest.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
 def save_contest_meta(contest: str, meta: dict):
+    """대회별 설정 저장"""
     p = paths.state_dir(contest) / "contest.json"
     p.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -143,6 +152,7 @@ def check_deadline(contest: str, now: datetime | None = None) -> Event | None:
 
 
 def list_contests() -> list[str]:
+    """contests/ 밑 대회 폴더 이름들"""
     if not paths.CONTESTS.exists():
         return []
     return sorted(d.name for d in paths.CONTESTS.iterdir() if d.is_dir())

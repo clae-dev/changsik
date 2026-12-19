@@ -9,16 +9,19 @@ from . import paths, store, review, memo_html
 
 
 def _scores_path(contest):
+    """예상 점수 범위 이력 파일"""
     return paths.state_dir(contest) / "scores.json"
 
 
 def last_score(contest):
+    """바로 전 버전 점수 범위 (메모에 '이전 v1: ...' 적으려고)"""
     p = _scores_path(contest)
     hist = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
     return hist[-1] if hist else None
 
 
 def push_score(contest, ver, rng):
+    """이번 버전 점수 범위 이력에 추가"""
     p = _scores_path(contest)
     hist = json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
     hist.append({"ver": ver, "range": rng, "at": store.now()})
@@ -26,10 +29,12 @@ def push_score(contest, ver, rng):
 
 
 def write(contest: str, session: dict, picks: list[dict]) -> str:
+    """점검 메모 한 장 씀 (md + 같은 내용 html). picks 는 메인 에이전트가 고른 지적들"""
     ver = session.get("version", 1)
     res = session["review"]
     cl = res["checklist"]
     fmap = {f["id"]: f for f in store.load_findings(contest)}
+    # 점수 범위는 공고에 배점이 있을 때만 나옴 (없으면 None → 메모에서 그 줄 뺌)
     rng = review.score_range(list(cl.values()), session.get("assess", {}))
     total = sum(i.get("points") or 0 for i in cl.values() if i["kind"] == "심사")
     prev = last_score(contest)
@@ -47,18 +52,21 @@ def write(contest: str, session: dict, picks: list[dict]) -> str:
         f = fmap[p["finding_id"]]
         it = cl.get(f["item_id"], {})
         tag = f'{it.get("title")} {it.get("points") or ""}'.strip()
+        # 눈에 띄어야 하는 사정 두 가지만 꼬리표로
         flags = []
         if f["id"] in res.get("reopened", []):
             flags.append("고쳤다가 다시 빠짐")
         if f.get("past_pattern"):
             flags.append("지난 대회에서도 빠짐")
         flag = f"  ({', '.join(flags)})" if flags else ""
+        # html 판에도 같은 내용 넣으려고 모아둠
         html_items.append({"id": f["id"], "title": it.get("title", ""), "points": it.get("points"), "flags": flags,
                            "message": p["message"], "quote": it.get("quote", ""), "fix": f.get("fix", "")})
         L.append(f"{n}. [{tag}] {p['message']}{flag}")
         L.append(f'   근거: "{it.get("quote")}"')
         if f.get("fix"):
             L.append(f"   고칠 곳: {f['fix']}")
+        # 거절 명령을 메모에 같이 적어둠. 복사해서 바로 치면 됨
         L.append(f"   ({f['id']} · 거절하려면 `python -m changsik reject {contest} {f['id']} \"이유\"`)")
         L.append("")
     told = {p["finding_id"] for p in picks}
@@ -70,6 +78,7 @@ def write(contest: str, session: dict, picks: list[dict]) -> str:
 
     d = paths.contest_dir(contest) / paths.MEMO_DIR
     d.mkdir(parents=True, exist_ok=True)
+    # 파일 이름에 시각 붙임. 같은 버전에서 메모가 두 번 나올 수 있어서 (공고 변경 때)
     out = d / f"memo_v{ver}_{datetime.now():%m%d_%H%M%S}.md"
     out.write_text("\n".join(L) + "\n", encoding="utf-8")
     # 같은 내용 HTML 한 장도 (영상 · 설명서용)

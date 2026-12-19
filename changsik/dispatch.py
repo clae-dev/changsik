@@ -12,6 +12,7 @@ HANDLERS: dict = {}
 
 
 def handle(event: Event) -> dict:
+    """이벤트 종류에 맞는 처리기 불러주고 결과를 실행 기록에 한 줄 남김"""
     fn = HANDLERS.get(event.kind)
     if fn is None:
         out = {"decision": "pending", "reason": "아직 판단 단계 안 붙음"}

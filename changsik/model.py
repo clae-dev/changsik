@@ -14,6 +14,7 @@ if not os.getenv("LANGSMITH_API_KEY"):
 
 
 def get_model():
+    """모델 하나 만들어 줌. 메인 · 하위 에이전트 · 패턴 뽑기 전부 이거 씀"""
     name = os.getenv("MODEL", "anthropic:claude-haiku-5-5")
     kw = {}
     # 원래 temperature 0 으로 고정하려 했는데 haiku-5-5 는 temperature 를 아예 안 받음 (400 에러)

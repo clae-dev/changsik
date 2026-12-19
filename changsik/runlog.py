@@ -15,10 +15,12 @@ CONTEXT: dict = {}
 
 
 def new_run_id() -> str:
+    """실행 번호. 날짜시간 + 짧은 난수"""
     return datetime.now().strftime("%m%d-%H%M%S-") + uuid.uuid4().hex[:4]
 
 
 def write(record: dict) -> dict:
+    """기록 한 줄 추가 (jsonl). 재생 중이면 몇 번째 단계인지도 같이 들어감"""
     paths.RUNS.mkdir(parents=True, exist_ok=True)
     rec = {"run_id": record.pop("run_id", None) or new_run_id(),
            "at": datetime.now().isoformat(timespec="seconds"), **CONTEXT, **record}
@@ -28,6 +30,7 @@ def write(record: dict) -> dict:
 
 
 def read_all() -> list[dict]:
+    """기록 전부 읽기"""
     p = paths.RUNS / "log.jsonl"
     if not p.exists():
         return []

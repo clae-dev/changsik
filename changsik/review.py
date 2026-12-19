@@ -15,6 +15,7 @@ def match_pattern(item: dict, patterns: list[dict]) -> str | None:
     """체크리스트 항목이 지난 대회에서 자주 빠뜨린 패턴에 걸리는지 (낱말 2개 이상 맞으면)"""
     text = norm(f'{item.get("title", "")} {item.get("quote", "")} {item.get("check", "")}')
     for p in patterns:
+        # 낱말 하나만 맞는 걸로 치면 아무 항목이나 다 걸려서 2개 이상일 때만
         hit = sum(1 for k in p.get("keywords", []) if norm(k) and norm(k) in text)
         if hit >= 2 or (hit == 1 and len(p.get("keywords", [])) <= 2):
             return p["name"]
@@ -25,13 +26,16 @@ RANGE = {"채움": (0.7, 1.0), "부족": (0.3, 0.7), "빠짐": (0.0, 0.3)}
 
 
 def score_range(checklist: list[dict], assess: dict) -> tuple[int, int] | None:
+    """예상 점수 범위 (최저, 최고). 심사 항목 배점에 판정별 비율 곱해서 더함"""
     lo = hi = 0.0
     total = 0
     for it in checklist:
+        # 배점 있는 심사 항목만 점수에 들어감 (필수 · 제출물은 점수가 아니라 조건)
         if it["kind"] != "심사" or not it.get("points"):
             continue
         p = it["points"]
         total += p
+        # 채점가가 판정 안 한 항목은 빠짐으로 침
         a, b = RANGE[assess.get(it["id"], {}).get("status", "빠짐")]
         lo += a * p
         hi += b * p
@@ -51,10 +55,11 @@ def apply(contest: str, assess: dict, version: int, prefs: dict | None = None,
     for item_id, a in assess.items():
         if item_id not in cl:
             continue
-        f = idx.get(item_id)
+        f = idx.get(item_id)   # 이 항목에 걸려 있던 지적 (없으면 None)
         missing = a["status"] in ("빠짐", "부족")
         if missing:
             if f is None:
+                # 처음 빠진 것 → 지적 새로 만듦. told_count 0 이라 말할 후보
                 f = {"id": store.next_finding_id(findings), "item_id": item_id, "status": "open",
                      "first_ver": version, "told_count": 0}
                 findings.append(f)
@@ -64,16 +69,19 @@ def apply(contest: str, assess: dict, version: int, prefs: dict | None = None,
                 f["status"] = "open"
                 f["told_count"] = 0
                 reopened.append(f["id"])
+            # 거절(rejected)한 건 상태 안 건드림 → 계속 조용함. 내용만 최신으로 갱신
             f.update(last_ver=version, level=a["status"], fix=a.get("fix", ""), why=a.get("why", ""),
                      past_pattern=match_pattern(cl[item_id], patterns or []))
         elif f and f["status"] == "open":
+            # 채움으로 바뀜 = 고친 것. 해결로 닫고 증거 문장만 남김. 이건 말 안 함
             f.update(status="resolved", resolved_ver=version,
                      evidence={"file": a.get("file"), "quote": a.get("quote")})
             resolved_now.append(f["id"])
 
     store.save_findings(contest, findings)
+    # 말할 후보 = 아직 열려 있고 한 번도 안 말한 것. 이 한 줄이 '반복 안 함' 규칙
     candidates = [f for f in findings if f["status"] == "open" and f["told_count"] == 0]
-    # 배점 큰 항목, 필수 조건 먼저
+    # 배점 큰 항목, 필수 조건 먼저. 거기에 내 선호(focus)랑 지난 대회 패턴 더함
     focus = [norm(x) for x in (prefs or {}).get("focus", [])]
     candidates.sort(key=lambda f: priority(cl.get(f["item_id"], {}), f, focus), reverse=True)
     return {"candidates": candidates, "resolved_now": resolved_now, "reopened": reopened,
@@ -81,6 +89,7 @@ def apply(contest: str, assess: dict, version: int, prefs: dict | None = None,
 
 
 def priority(item: dict, f: dict | None = None, focus: list[str] | None = None) -> float:
+    """말할 순서 점수. 클수록 먼저. 필수 > 마감 > 제출물 > 심사(배점순)"""
     base = {"필수": 50, "심사": 0, "제출물": 30, "마감": 40}.get(item.get("kind"), 0)
     score = base + (item.get("points") or 0)
     # 개인화: 내가 신경 쓴다고 한 항목, 지난 대회에서도 빠뜨린 항목은 앞으로
@@ -92,6 +101,7 @@ def priority(item: dict, f: dict | None = None, focus: list[str] | None = None) 
 
 
 def mark_told(contest: str, finding_ids: list[str]):
+    """말한 지적에 횟수 올림. told_count 가 1 이상이면 다음부터 후보에서 빠짐"""
     findings = store.load_findings(contest)
     for f in findings:
         if f["id"] in finding_ids:
@@ -100,9 +110,11 @@ def mark_told(contest: str, finding_ids: list[str]):
 
 
 def counts(findings: list[dict]) -> dict:
+    """지적 상태별 개수. 열린 건 말한 것 / 아직 안 말한 것으로 나눠 셈"""
     c = {"open_told": 0, "open_untold": 0, "resolved": 0, "rejected": 0, "dropped": 0}
     for f in findings:
         if f["status"] == "open":
+            # 메모 끝줄 "남은 N개 (이미 알린 것 a개)" 가 이 숫자
             c["open_told" if f["told_count"] else "open_untold"] += 1
         else:
             c[f["status"]] = c.get(f["status"], 0) + 1
@@ -110,6 +122,7 @@ def counts(findings: list[dict]) -> dict:
 
 
 def reject(contest: str, finding_id: str, reason: str) -> dict | None:
+    """지적 거절 처리. 이유랑 시각 같이 남김"""
     findings = store.load_findings(contest)
     for f in findings:
         if f["id"] == finding_id:
@@ -120,6 +133,7 @@ def reject(contest: str, finding_id: str, reason: str) -> dict | None:
 
 
 def unreject(contest: str, finding_id: str) -> dict | None:
+    """거절 취소"""
     findings = store.load_findings(contest)
     for f in findings:
         if f["id"] == finding_id and f["status"] == "rejected":
