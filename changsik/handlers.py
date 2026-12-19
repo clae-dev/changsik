@@ -27,10 +27,29 @@ def on_notice(event):
     for it in cl["items"]:
         kinds[it["kind"]] = kinds.get(it["kind"], 0) + 1
     summary = " · ".join(f"{k} {v}" for k, v in kinds.items())
+    fb = _ensure_question(event.contest, cl)
     q = approval.list_pending(event.contest)
+    if fb:
+        out = {**out, "fallback_question": fb}
     if q:
         summary += f" · 문의 초안 {len(q)}건 승인 대기"
     return {"decision": "checklist", "pending": [x["id"] for x in q], "reason": f"체크리스트 v{cl['version']} {len(cl['items'])}개 ({summary})", **out}
+
+
+def _ensure_question(contest, cl):
+    """배점 없는 심사 항목이 있는데 에이전트가 문의 초안을 안 올렸으면 코드가 대신 올림
+
+    문의 제안을 에이전트한테만 맡겼더니 시험 4번 중 1번은 빼먹음. 꼭 해야 하는 일이라 코드로 받침
+    거부했던 항목 · 이미 대기 중인 항목은 approval.propose 가 알아서 막음
+    """
+    no_pts = [i for i in cl["items"] if i["kind"] == "심사" and i.get("points") is None]
+    if not no_pts or approval.list_pending(contest):
+        return None
+    it = no_pts[0]
+    draft = (f"심사 기준 '{it['title']}'의 배점이 공고에 나와 있지 않습니다. "
+             f"항목별 배점(또는 비중)을 알려 주실 수 있을까요?")
+    res = approval.propose(contest, it["id"], draft)
+    return res.get("id") if res.get("ok") else None
 
 
 def on_submission(event, only_items=None, note=""):
@@ -48,6 +67,8 @@ def on_submission(event, only_items=None, note=""):
     tools.SESSION.clear()
     tools.SESSION["version"] = meta["sub_version"]
     tools.SESSION["only_items"] = only_items
+    # 점검하는 동안에는 체크리스트 못 고치게 잠금 (번호 흔들리면 '바뀐 기준만 말함'이 깨짐)
+    tools.SESSION["lock_checklist"] = True
 
     # only_items 는 도구 쪽(read_findings, write_memo)에서 후보 거를 때 봄
     msg = note or f"제출물이 새로 저장됐다 ({event.path}, v{meta['sub_version']}). 점검해라."

@@ -68,6 +68,10 @@ class ChecklistItem(BaseModel):
 @tool
 def save_checklist(items: list[ChecklistItem]) -> str:
     """체크리스트를 저장한다. quote 가 공고 원문에 없으면 그 항목은 버려지고 이유를 돌려준다."""
+    if SESSION.get("lock_checklist"):
+        # 제출물 점검 중에 체크리스트를 또 만들면 항목 번호가 흔들려서 막음
+        # (공고 변경 때 메인이 기준정리가를 한 번 더 불러서 새 기준 번호가 바뀐 적 있음)
+        return "지금은 제출물 점검 단계다. 체크리스트는 이미 저장돼 있으니 다시 만들지 말고 채점가에게 맡겨라."
     src = notice_text()
     ok, bad = [], []
     for it in items:
@@ -86,11 +90,14 @@ def save_checklist(items: list[ChecklistItem]) -> str:
     # 번호는 코드가 매김. 공고 바뀌어도 같은 항목이면 같은 번호 유지
     old = {store_key(i): i["id"] for i in store.load_checklist(_c())["items"]}
     used = set(old.values())
+    taken = set()          # 옛 번호 하나를 새 항목 둘이 나눠 갖지 않게
     n = 1
     for d in ok:
         k = store_key(d)
-        if k in old:
-            d["id"] = old[k]
+        same = old.get(k) or _similar_id(k, old, taken)
+        if same and same not in taken:
+            d["id"] = same
+            taken.add(same)
         else:
             while f"C-{n:02d}" in used:
                 n += 1
@@ -119,9 +126,25 @@ def _points_in_notice(src: str, quote: str, points: int) -> bool:
 
 
 def store_key(d: dict) -> str:
-    # 항목 이름은 모델이 매번 조금씩 다르게 붙여서, 원문 인용(안 바뀜)을 열쇠로 씀
     """항목 번호 고정용 열쇠. 인용문(공백 뺀 것)이 같으면 같은 항목으로 봄 → 다시 뽑아도 번호 유지"""
+    # 항목 이름은 모델이 매번 조금씩 다르게 붙여서, 원문 인용(안 바뀜)을 열쇠로 씀
     return norm(d["quote"])
+
+
+def _similar_id(k: str, old: dict, taken: set) -> str | None:
+    """인용문이 글자 그대로 같진 않아도 한쪽이 다른 쪽에 통째로 들어 있으면 같은 항목
+
+    모델이 같은 줄을 어떤 때는 '1. 10쪽 설명서 - ...' 로, 어떤 때는 '10쪽 설명서 - ...' 로 잘라와서
+    번호가 새로 매겨지고 지적 기록이 끊긴 적이 있음. 너무 짧은 건(10자 미만) 우연히 겹칠 수 있어 안 봄
+    """
+    best, best_len = None, 0
+    for ok_, oid in old.items():
+        if oid in taken:
+            continue
+        short, long_ = (k, ok_) if len(k) <= len(ok_) else (ok_, k)
+        if len(short) >= 10 and short in long_ and len(short) > best_len:
+            best, best_len = oid, len(short)
+    return best
 
 
 # ---------------- 제출물 점검 (E2) ----------------
