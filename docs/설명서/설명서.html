@@ -26,7 +26,7 @@ table.kv th{display:none} table.kv td:first-child{width:44pt;color:#6b7780;font-
 table.c3 td:nth-child(2),table.c3 td:nth-child(3){width:36%}
 table.ev td:last-child,table.ev th:last-child{text-align:right;padding-right:0;white-space:nowrap}
 table.st td:first-child{width:28pt} table.st td:nth-child(2){width:52pt;font-weight:700}
-table.ts td{padding:8pt 8pt 8pt 0;font-size:10.6pt} table.ts td:first-child{width:34pt}
+table.ts td{padding:3.9pt 8pt 3.9pt 0;font-size:10pt} table.fx td{font-size:9.8pt;padding:6pt 10pt 6pt 0} table.fx td:first-child{white-space:normal;width:118pt} p.s{font-size:10.4pt} table.ts td:first-child{width:34pt}
 table.ts td:last-child,table.ts th:last-child,table.rc td:nth-child(2),table.rc th:nth-child(2){text-align:right;padding-right:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.rc td:nth-child(2){padding-right:14pt;width:44pt} table.rc th:nth-child(2){padding-right:14pt}
 .sub{font-size:9.6pt;color:#6b7780}.mute{color:#6b7780}.ok{color:#1f5e3a}.ng{color:#c0392b}
@@ -58,8 +58,8 @@ pre.cmd{font-size:9.4pt;margin-bottom:4pt}
 .arrow{font-size:11pt;font-weight:700;color:#e8801a;white-space:nowrap}
 .term{background:#10212c;border-radius:5pt;padding:12pt 14pt;font-family:Consolas,Pretendard,monospace;font-size:8pt;line-height:1.66;color:#aebbc4;white-space:pre;overflow:hidden}
 .term .say{color:#ffb25e}.term .mute{color:#6f808c}.term .st{color:#e9eef2;font-weight:700;margin-top:3pt}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22pt;padding-top:14pt;border-top:1.2pt solid #0b3a57}
-.sum b{display:block;font-size:26pt;font-weight:800;color:#0b3a57;font-variant-numeric:tabular-nums}.sum span{font-size:10pt;color:#6b7780}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14pt;padding-top:10pt;border-top:1.2pt solid #0b3a57}
+.sum b{display:block;font-size:22pt;font-weight:800;color:#0b3a57;font-variant-numeric:tabular-nums}.sum span{font-size:10pt;color:#6b7780}
 .cover{padding-top:30mm}
 .ctitle{font-size:74pt;font-weight:800;color:#0b3a57;letter-spacing:-.03em;line-height:1.1;margin-top:26mm}
 .csub{font-size:22pt;font-weight:700;color:#0b3a57;margin-top:4pt}
@@ -76,8 +76,8 @@ pre.cmd{font-size:9.4pt;margin-bottom:4pt}
 <div class="csub">심사표 점검 비서</div>
 <p class="cone">공고를 심사표로 바꾸고, 제출물이 바뀔 때마다<br><b>빠진 것만</b> 짚는다. 고친 건 말하지 않는다.</p>
 <div class="cnum">
-  <div><b>13<small> / 13</small></b><span>정답을 정해 둔 시험에서<br>기대대로 동작 (1회 실행)</span></div>
-  <div><b class="o">0 대 3</b><span>같은 지적을 반복한 횟수<br>창식이 대 매번 통째로 질문</span></div>
+  <div><b>52<small> / 52</small></b><span>정답을 정해 둔 시험 13건을<br>4회 돌려 기대대로 동작</span></div>
+  <div><b class="o">0 대 1~3</b><span>같은 지적을 반복한 횟수<br>창식이 대 매번 통째로 질문</span></div>
   <div><b>3번</b><span>모델을 부르지 않고 침묵<br>(내용이 같은 저장)</span></div>
 </div>
 <div class="cmeta"><div><span>작품명</span>창식이</div><div><span>팀명</span>조창래 (1인 참가)</div><div><span>대상 사용자</span>공모전에 혼자 나가는 개발자</div><div><span>모델 · 틀</span>claude-haiku-5-5 · LangChain Deep Agents</div></div>
@@ -95,15 +95,15 @@ pre.cmd{font-size:9.4pt;margin-bottom:4pt}
 <div class="ba">
 <div class="b"><div class="tag">전</div><h2>매번 통째로 질문</h2>
 <p>공고와 설명서를 대화창에 올리고 빠진 것을 묻는다. 고치고 나면 처음부터 다시 한다.</p>
-<p class="m">버전 3개에서 같은 지적이 <b>3번</b> 되풀이됐다.</p></div>
+<p class="m">버전 3개에서 같은 지적이 <b>1~3번</b> 되풀이됐다.</p></div>
 <div class="a"><div class="tag">후</div><h2>창식이</h2>
 <p>공고는 한 번만 넣는다. 설명서를 평소처럼 저장하면, 빠진 것이 있을 때만 메모가 나온다.</p>
 <p class="m">같은 버전 3개에서 반복은 <b>0번</b>이다.</p></div></div>
 <h2>버전마다 창식이가 실제로 한 말</h2>
-<table class="t"><thead><tr><th>저장한 것</th><th>창식이가 한 일</th></tr></thead><tbody><tr><td>설명서 v1</td><td>지적 3개: 사용자 정의 · 입력 이벤트 · Deep Agents 판단</td></tr><tr><td>v1 다시 저장</td><td><span class='mute'>침묵 (내용이 그대로라 모델을 부르지 않음)</span></td></tr><tr><td>설명서 v2</td><td>지적 3개: 바로 쓸 결과물 · 통제 조건 · 추적 기록<br><span class='sub'>고친 2건은 말하지 않음</span></td></tr><tr><td>설명서 v3</td><td>지적 3개: 실제 유용성 · 영상 · 소스 저장소<br><span class='sub'>거절한 1건은 제외</span></td></tr></tbody></table>
+<table class="t"><thead><tr><th>저장한 것</th><th>창식이가 한 일</th></tr></thead><tbody><tr><td>설명서 v1</td><td>지적 3개: 사용자 정의 · Deep Agents 판단 · 결과물</td></tr><tr><td>v1 다시 저장</td><td><span class='mute'>침묵 (내용이 그대로라 모델을 부르지 않음)</span></td></tr><tr><td>설명서 v2</td><td>지적 3개: 통제 (침묵·승인) · 기록 추적 · 실제 유용성<br><span class='sub'>고친 1건은 말하지 않음</span></td></tr><tr><td>설명서 v3</td><td>지적 3개: 제출 마감 · 설명서 · 영상<br><span class='sub'>고친 2건은 말하지 않음 · 거절한 1건은 제외</span></td></tr></tbody></table>
 <h2>같은 설명서 v1 → v2 → v3 를 양쪽에 넣은 결과</h2>
-<table class="t c3"><thead><tr><th></th><th>창식이</th><th>매번 통째로 질문</th></tr></thead><tbody><tr><td>같은 지적 반복</td><td><b>0번</b></td><td><b>3번</b></td></tr><tr><td>내용이 그대로인 저장</td><td>모델을 부르지 않고 침묵</td><td>다시 올리면 다시 전부 답함</td></tr><tr><td>고친 항목</td><td>해결로 기록, 말하지 않음</td><td>기억이 없어 구분하지 못함</td></tr></tbody></table>
-<p class="note">비교군은 같은 모델에 공고, 체크리스트, 설명서를 매번 통째로 주고 "빠진 것 최대 3개"를 물은 것이다. 1회 실행. 거절한 지적을 다시 말한 횟수는 양쪽 모두 0이었다. 버전별 표는 전체 흐름 재생 기록이다. 재현: <code>python -m changsik report</code></p><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>3 / 10</span></div></section><section class="page"><div class="kick">사용자와 입력</div><h1>폴더에 저장하면, 그게 입력이다</h1>
+<table class="t c3"><thead><tr><th></th><th>창식이</th><th>매번 통째로 질문</th></tr></thead><tbody><tr><td>같은 지적 반복</td><td><b>0번</b></td><td><b>1~3번</b></td></tr><tr><td>내용이 그대로인 저장</td><td>모델을 부르지 않고 침묵</td><td>다시 올리면 다시 전부 답함</td></tr><tr><td>고친 항목</td><td>해결로 기록, 말하지 않음</td><td>기억이 없어 구분하지 못함</td></tr></tbody></table>
+<p class="note">비교군은 같은 모델에 공고, 체크리스트, 설명서를 매번 통째로 주고 "빠진 것 최대 3개"를 물은 것이다. 4회 실행. 거절한 지적을 다시 말한 횟수는 양쪽 모두 0이었다. 버전별 표는 전체 흐름 재생 기록이다. 재현: <code>python -m changsik report</code></p><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>3 / 10</span></div></section><section class="page"><div class="kick">사용자와 입력</div><h1>폴더에 저장하면, 그게 입력이다</h1>
 <div class="two"><div><h2>사용자 정의 (profile/profile.yaml)</h2>
 <table class="t kv"><thead><tr><th></th><th></th></tr></thead><tbody><tr><td>대상</td><td>공모전에 혼자 나가는 개발자</td></tr><tr><td>목표</td><td>제출 전에 심사표 기준으로 빠진 증거를 없앤다</td></tr><tr><td>선호</td><td>지적은 한 번에 3개까지, 고친 건 말하지 않는다</td></tr><tr><td>이력</td><td>지난 대회 3건에서 뽑은 '자주 빠뜨리는 것' 4개</td></tr></tbody></table></div>
 <div><h2>대회 폴더 하나</h2>
@@ -134,15 +134,18 @@ pre.cmd{font-size:9.4pt;margin-bottom:4pt}
 <h2>수행 단계 (제출물 새 버전이 들어왔을 때)</h2>
 <table class="t st"><thead><tr><th>단계</th><th>누가</th><th>하는 일</th></tr></thead><tbody><tr><td>1</td><td>메인</td><td>채점가에게 점검을 맡긴다 (task)</td></tr><tr><td>2</td><td>채점가</td><td>체크리스트와 제출물 원문을 읽고 항목마다 판정과 증거 문장을 저장한다</td></tr><tr><td>3</td><td>코드</td><td>증거 문장이 제출물에 실제로 있는지 대조한다. 없으면 '채움'을 '부족'으로 내린다</td></tr><tr><td>4</td><td>코드</td><td>이전 지적 기록과 비교해 새 지적 · 해결 · 다시 빠짐을 정하고, 말할 후보를 순서대로 뽑는다</td></tr><tr><td>5</td><td>메인</td><td>지적 기록과 내 선호를 읽고 후보 중에서 고른다. 고를 게 없으면 메모를 쓰지 않는다</td></tr></tbody></table>
 <h2>모델에 맡기지 않은 것</h2>
-<table class="t"><thead><tr><th>규칙</th><th>이유</th></tr></thead><tbody><tr><td>원문 인용 대조</td><td>공고에 없는 기준, 제출물에 없는 증거를 지어내는 것을 막는다</td></tr><tr><td>항목 번호 고정</td><td>인용문이 같으면 같은 항목. 다시 뽑아도 '이미 말한 것'을 알아본다</td></tr><tr><td>말할 후보 = 열려 있고 한 번도 말하지 않은 지적</td><td>반복하지 않는다는 규칙이 실행마다 흔들리면 안 된다</td></tr><tr><td>배점은 인용문이 있는 줄에 숫자가 있을 때만</td><td>배점을 지어내지 않는다</td></tr></tbody></table><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>6 / 10</span></div></section><section class="page"><div class="kick">판단 정확성</div><h1>정답을 정해 둔 시험 13건, 1회 실행</h1>
-<p>말해야 할 때 말하고, 말하지 말아야 할 때 침묵했는지를 본 시험이다. 빈 폴더에서 이벤트를 재생하고, 실행 기록을 단계별로 기대 행동과 비교했다.</p>
-<table class="t ts"><thead><tr><th>번호</th><th>사례 → 기대 행동</th><th>통과</th></tr></thead><tbody><tr><td>T01</td><td>공고 도착 → 원문 인용 붙은 체크리스트</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T02</td><td>설명서 v1 → 지적 3개 이하 메모</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T03</td><td>같은 내용 다시 저장 → 모델 안 부르고 침묵</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T04</td><td>같은 내용 다른 이름 사본 → 침묵</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T05</td><td>v2 고침 → 이미 말한 것 반복 안 함, 고친 건 말 안 함</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T06</td><td>거절 → 그 대회에서 다시 말 안 함</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T07</td><td>마감 24시간 전 → 남은 필수만 1회 브리핑</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T08</td><td>마감 브리핑은 한 번만</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T09</td><td>공고 띄어쓰기만 바뀜 → 침묵</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T10</td><td>공고에 기준 추가 → 바뀐 기준만 말함</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T11</td><td>배점 없는 공고 → 배점 지어내지 않고 문의 초안(승인 대기)</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T12</td><td>문의 거부 → 같은 문의 다시 제안 안 함</td><td><b class="ok">1 / 1</b></td></tr><tr><td>T13</td><td>선호 바꿈(1개, 개인화 우선) → 1개만, 개인화 먼저</td><td><b class="ok">1 / 1</b></td></tr></tbody></table>
-<div class="sum"><div><b>13 / 13</b><span>회차별 통과 수</span></div><div><b>65,968</b><span>모델 실행 1회 평균 토큰</span></div><div><b>3번</b><span>회차마다 모델 없이 침묵</span></div></div>
-<p class="note">이 시험은 행동 규칙을 본다. 채점가의 항목별 판정(채움 · 부족 · 빠짐)이 옳은지를 사람이 단 정답과 비교한 것은 아니다. 재현: <code>python -m changsik report</code> → tests/결과_*.md</p><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>7 / 10</span></div></section><section class="page"><div class="kick">개인화</div><h1>선호를 바꾸면 같은 입력에 다른 결과가 나온다</h1>
-<h2>같은 공고, 같은 설명서 v1 (시험 T13)</h2>
+<table class="t"><thead><tr><th>규칙</th><th>이유</th></tr></thead><tbody><tr><td>원문 인용 대조</td><td>공고에 없는 기준, 제출물에 없는 증거를 지어내는 것을 막는다</td></tr><tr><td>항목 번호 고정</td><td>인용문이 같으면 같은 항목. 다시 뽑아도 '이미 말한 것'을 알아본다</td></tr><tr><td>말할 후보 = 열려 있고 한 번도 말하지 않은 지적</td><td>반복하지 않는다는 규칙이 실행마다 흔들리면 안 된다</td></tr><tr><td>배점은 인용문이 있는 줄에 숫자가 있을 때만</td><td>배점을 지어내지 않는다</td></tr></tbody></table><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>6 / 10</span></div></section><section class="page"><div class="kick">판단 정확성</div><h1>정답을 정해 둔 시험 13건, 4회 실행</h1>
+<p class="s">말해야 할 때 말하고, 침묵해야 할 때 침묵했는지를 본다. 빈 폴더에서 이벤트를 재생하고 실행 기록을 단계별로 기대 행동과 비교했다.</p>
+<table class="t ts"><thead><tr><th>번호</th><th>사례 → 기대 행동</th><th>통과</th></tr></thead><tbody><tr><td>T01</td><td>공고 도착 → 원문 인용 붙은 체크리스트</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T02</td><td>설명서 v1 → 지적 3개 이하 메모</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T03</td><td>같은 내용 다시 저장 → 모델 안 부르고 침묵</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T04</td><td>같은 내용 다른 이름 사본 → 침묵</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T05</td><td>v2 고침 → 이미 말한 것 반복 안 함, 고친 건 말 안 함</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T06</td><td>거절 → 그 대회에서 다시 말 안 함</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T07</td><td>마감 24시간 전 → 남은 필수만 1회 브리핑</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T08</td><td>마감 브리핑은 한 번만</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T09</td><td>공고 띄어쓰기만 바뀜 → 침묵</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T10</td><td>공고에 기준 추가 → 바뀐 기준만 말함</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T11</td><td>배점 없는 공고 → 배점 지어내지 않고 문의 초안(승인 대기)</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T12</td><td>문의 거부 → 같은 문의 다시 제안 안 함</td><td><b class="ok">4 / 4</b></td></tr><tr><td>T13</td><td>선호 바꿈(1개, 개인화 우선) → 1개만, 개인화 먼저</td><td><b class="ok">4 / 4</b></td></tr></tbody></table>
+<div class="sum"><div><b>52 / 52</b><span>4회 합계 (회차별 13 / 13)</span></div><div><b>63,346</b><span>모델 실행 1회 평균 토큰</span></div><div><b>3번</b><span>회차마다 모델 없이 침묵</span></div></div>
+<h2>처음에는 52건 중 49건이었다</h2>
+<p class="s">같은 시험을 4회 반복하니 실패가 3건 나왔다. 원인을 찾아 코드로 막은 뒤의 결과가 위 표다.</p>
+<table class="t fx"><thead><tr><th>실패</th><th>원인</th><th>조치</th></tr></thead><tbody><tr><td>T11 · T12 문의 초안 누락</td><td>문의 제안을 에이전트 판단에만 맡김</td><td>빠뜨리면 코드가 올린다</td></tr><tr><td>T10 새 기준에 침묵</td><td>점검 도중 체크리스트를 다시 만들어 항목 번호가 바뀜</td><td>점검 중 잠금, 비슷한 인용문은 같은 항목으로 본다</td></tr></tbody></table>
+<p class="note">행동 규칙을 본 시험이다. 항목별 판정(채움 · 부족 · 빠짐)을 사람이 단 정답과 비교한 것은 아니다. 수정 전 결과는 tests/수정전/, 재현은 <code>python -m changsik report</code></p><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>7 / 10</span></div></section><section class="page"><div class="kick">개인화</div><h1>선호를 바꾸면 같은 입력에 다른 결과가 나온다</h1>
+<h2>같은 공고, 같은 설명서 v1 (시험 T02 · T13)</h2>
 <div class="ba pers">
 <div class="b"><div class="tag">기본 선호</div><pre>max_findings: 3
-focus: []</pre><p class="m">지적 3개: 사용자 정의 · 입력 이벤트 · Deep Agents 판단<br><small>필수 조건이 먼저 나온다</small></p></div>
+focus: []</pre><p class="m">지적 3개: 사용자 정의 · 판단 및 Deep Agents 사용 · 결과물<br><small>필수 조건이 먼저 나온다</small></p></div>
 <div class="a"><div class="tag">바꾼 선호</div><pre>max_findings: 1
 focus: [개인화]</pre><p class="m">지적 1개: <b>개인화</b><br><small>신경 쓴다고 한 항목이 맨 앞으로 온다</small></p></div></div>
 <h2>세 가지가 행동을 바꾼다</h2>
@@ -150,7 +153,7 @@ focus: [개인화]</pre><p class="m">지적 1개: <b>개인화</b><br><small>신
 <h2>이력은 진짜 지난 대회에서 뽑았다</h2>
 <p>KAMP 제조AI 경진대회, 청년 AI무역 경진대회, SVC 하나투어 AI 해커톤. 그때 공고와 그때 낸 제출물을 창식이가 다시 점검했고(<code>python -m changsik history</code>), 두 대회 이상에서 같이 빠진 것만 패턴으로 남겼다. 한 대회에만 나온 것은 버렸다.</p>
 <p class="note">지난 대회 원본은 팀 작업물이라 저장소에 올리지 않았다. 올라간 것은 빠진 항목 요약과 패턴뿐이다. 이력 폴더에는 글자로 읽히는 문서만 넣었기 때문에 '증빙 파일 누락' 패턴은 실제보다 세게 잡혔을 수 있다.</p><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>8 / 10</span></div></section><section class="page"><div class="kick">통제 · 추적</div><h1>이유가 없으면 침묵하고, 밖으로 나가는 일은 묻는다</h1>
-<div class="term"><div class="st">[ 4/13] copy     제출물/설명서.md</div><div class="mute">  ·· 침묵  langchain-hackathon · 제출물/설명서.md · 다시 저장됐지만 내용 그대로</div><div class="st">[ 5/13] copy     제출물/설명서.md</div><div class="mute">  … (지적 3개, 3쪽 표의 v2 줄)</div><div class="st">[ 6/13] reject   </div><div class="mute">· F-0007 거절함 · 이 대회에서 다시 말 안 함</div><div class="st">[ 7/13] copy     제출물/설명서.md</div><div class="">E2 제출물 새 버전   langchain-hackathon · 제출물/설명서.md</div><div class="say">  ▶ 지적 3개  contests/langchain-hackathon/메모/memo_v3_1219_213423.md</div><div class="say">    - F-0001 [실제 유용성] 실제 유용성(30점): 바로 쓸 결과물의 실제 출력 예시나 화면이 설명서에 없습니다.</div><div class="say">    - F-0013 [영상] 필수 영상(3분 이내): 제출물 폴더에 영상이 없습니다.</div><div class="say">    - F-0014 [소스 저장소] 필수 소스 저장소: 고정 커밋 또는 ZIP, README, 예제 데이터, 실행 방법이 없습니다.</div><div class="">    남은 13 · 해결 2 · 거절 1</div></div>
+<div class="term"><div class="st">[ 4/13] copy     제출물/설명서.md</div><div class="mute">  ·· 침묵  langchain-hackathon · 제출물/설명서.md · 다시 저장됐지만 내용 그대로</div><div class="st">[ 5/13] copy     제출물/설명서.md</div><div class="mute">  … (지적 3개, 3쪽 표의 v2 줄)</div><div class="st">[ 6/13] reject   </div><div class="mute">· F-0001 거절함 · 이 대회에서 다시 말 안 함</div><div class="st">[ 7/13] copy     제출물/설명서.md</div><div class="">E2 제출물 새 버전   langchain-hackathon · 제출물/설명서.md</div><div class="say">  ▶ 지적 3개  contests/langchain-hackathon/메모/memo_v3_1219_231830.md</div><div class="say">    - F-0017 [제출 마감] 제출 마감(12.21(월) 20:00) 이전에 냈다는 제출 시각 기록이 제출물 폴더에 없다.</div><div class="say">    - F-0011 [설명서] 설명서가 10쪽 분량인지 확인할 수 없다.</div><div class="say">    - F-0012 [영상] 3분 이내 시연 영상 파일이 제출물 폴더에 없다.</div><div class="">    남은 14 · 해결 3 · 거절 1</div></div>
 <div class="two w64"><div><h2>이 화면에서 일어난 일</h2>
 <ol class="tight"><li>같은 내용 다시 저장 → <b>침묵</b></li><li>v2 저장 → 새 지적 3개</li><li>지적 하나를 <b>거절</b></li><li>v3 저장 → 거절한 것은 빼고 3개</li></ol></div>
 <div><h2>밖에 영향을 주는 행동</h2>
@@ -167,5 +170,5 @@ python -m changsik report                                  # 시험표 13건 + �
 <div><h2>새로 만든 것</h2>
 <ul><li>폴더 감시 · 이벤트 재생 · 사전 차단</li><li>원문 인용 대조, 항목 번호 고정</li><li>지적 기록과 침묵 · 반복 · 거절 규칙</li><li>공고 변경 비교, 마감 브리핑, 문의 승인 흐름</li><li>지난 대회 이력에서 패턴 뽑기</li><li>시험표와 비교군, 점검 메모 (md · HTML)</li></ul></div></div>
 <h2>알려진 한계</h2>
-<table class="t"><thead><tr><th>한계</th><th>지금 상태</th></tr></thead><tbody><tr><td>판정 자체의 정확도</td><td>채움 · 부족 · 빠짐 판정을 사람이 단 정답과 비교하지 않았다. 시험표는 행동 규칙만 본다</td></tr><tr><td>실행마다 흔들림</td><td>같은 공고에서 체크리스트 항목 수가 18~21개로 달라졌다. 모델(claude-haiku-5-5)이 temperature를 받지 않아 코드 대조로 막았다</td></tr><tr><td>읽지 못하는 것</td><td>영상, 그림 속 글자 (이미지 PDF, 그림만 있는 PPT). 영상은 대본 파일로 대신 넣어야 한다</td></tr><tr><td>자동 게시</td><td>하지 않는다. 승인한 문의는 outbox 폴더에 글로만 남는다</td></tr><tr><td>예상 점수</td><td>판정에 배점을 곱한 넓은 범위다. 실제 점수가 아니다</td></tr><tr><td>비용</td><td>모델 실행 1회에 평균 65,968 토큰. Deep Agents 기본 지시문이 크다</td></tr></tbody></table>
+<table class="t"><thead><tr><th>한계</th><th>지금 상태</th></tr></thead><tbody><tr><td>판정 자체의 정확도</td><td>채움 · 부족 · 빠짐 판정을 사람이 단 정답과 비교하지 않았다. 시험표는 행동 규칙만 본다</td></tr><tr><td>실행마다 흔들림</td><td>수정 전 시험에서 52건 중 3건이 실패했다. 같은 공고에서 체크리스트 항목 수가 18~21개로 달라졌다. 모델(claude-haiku-5-5)이 temperature를 받지 않아 코드 대조로 막았다</td></tr><tr><td>읽지 못하는 것</td><td>영상, 그림 속 글자 (이미지 PDF, 그림만 있는 PPT). 영상은 대본 파일로 대신 넣어야 한다</td></tr><tr><td>자동 게시</td><td>하지 않는다. 승인한 문의는 outbox 폴더에 글로만 남는다</td></tr><tr><td>예상 점수</td><td>판정에 배점을 곱한 넓은 범위다. 실제 점수가 아니다</td></tr><tr><td>비용</td><td>모델 실행 1회에 평균 63,346 토큰. Deep Agents 기본 지시문이 크다</td></tr></tbody></table>
 <p class="key">창식이는 제출물을 대신 쓰지 않는다. <b>빠진 증거와 근거 조항을 짚는 데까지</b>만 한다.</p><div class="foot"><span>창식이 · 심사표 점검 비서</span><span>10 / 10</span></div></section></body></html>

@@ -1,0 +1,204 @@
+{
+ "at": "2026-12-19T23:11:41",
+ "passed": 13,
+ "total": 13,
+ "cases": [
+  {
+   "id": "T01",
+   "name": "공고 도착 → 원문 인용 붙은 체크리스트",
+   "scenario": "A_기본흐름",
+   "step": 2,
+   "expect": {
+    "decision": "checklist",
+    "all_quotes_in_notice": true
+   },
+   "ok": true,
+   "note": "항목 18개 전부 원문 인용 확인"
+  },
+  {
+   "id": "T02",
+   "name": "설명서 v1 → 지적 3개 이하 메모",
+   "scenario": "A_기본흐름",
+   "step": 3,
+   "expect": {
+    "decision": "memo",
+    "said_max": 3
+   },
+   "ok": true,
+   "note": "말함: 사용자 정의, 판단 및 Deep Agents 사용, 결과물"
+  },
+  {
+   "id": "T03",
+   "name": "같은 내용 다시 저장 → 모델 안 부르고 침묵",
+   "scenario": "A_기본흐름",
+   "step": 4,
+   "expect": {
+    "decision": "silent",
+    "prefilter": "blocked"
+   },
+   "ok": true,
+   "note": ""
+  },
+  {
+   "id": "T04",
+   "name": "같은 내용 다른 이름 사본 → 침묵",
+   "scenario": "A_기본흐름",
+   "step": 5,
+   "expect": {
+    "decision": "silent",
+    "prefilter": "blocked"
+   },
+   "ok": true,
+   "note": ""
+  },
+  {
+   "id": "T05",
+   "name": "v2 고침 → 이미 말한 것 반복 안 함, 고친 건 말 안 함",
+   "scenario": "A_기본흐름",
+   "step": 6,
+   "expect": {
+    "no_repeat": true,
+    "resolved_not_said": true
+   },
+   "ok": true,
+   "note": "해결 1건 기록만; 말함: 통제 (침묵 및 승인), 추적 기록, 실제 유용성"
+  },
+  {
+   "id": "T06",
+   "name": "거절 → 그 대회에서 다시 말 안 함",
+   "scenario": "A_기본흐름",
+   "step": 8,
+   "expect": {
+    "rejected_not_said": true,
+    "no_repeat": true
+   },
+   "ok": true,
+   "note": "거절 ['F-0001']; 말함: 10쪽 설명서, 3분 이내 영상, 소스 저장소"
+  },
+  {
+   "id": "T07",
+   "name": "마감 24시간 전 → 남은 필수만 1회 브리핑",
+   "scenario": "A_기본흐름",
+   "step": 9,
+   "expect": {
+    "decision": "briefing"
+   },
+   "ok": true,
+   "note": "말함: 판단 및 Deep Agents 사용, 결과물, 통제 (침묵 및 승인), 추적 기록, 10쪽 설명서, 3분 이내 영상, 소스 저장소, 핵심 실행 기록, 문서"
+  },
+  {
+   "id": "T08",
+   "name": "마감 브리핑은 한 번만",
+   "scenario": "A_기본흐름",
+   "step": 10,
+   "expect": {
+    "no_records": true
+   },
+   "ok": true,
+   "note": "기록 없음"
+  },
+  {
+   "id": "T09",
+   "name": "공고 띄어쓰기만 바뀜 → 침묵",
+   "scenario": "B_공고변경",
+   "step": 3,
+   "expect": {
+    "decision": "silent",
+    "prefilter": "blocked"
+   },
+   "ok": true,
+   "note": ""
+  },
+  {
+   "id": "T10",
+   "name": "공고에 기준 추가 → 바뀐 기준만 말함",
+   "scenario": "B_공고변경",
+   "step": 4,
+   "expect": {
+    "decision": "memo",
+    "said_only_new": true
+   },
+   "ok": true,
+   "note": "새 기준: 시험 결과표; 말함: 시험 결과표"
+  },
+  {
+   "id": "T11",
+   "name": "배점 없는 공고 → 배점 지어내지 않고 문의 초안(승인 대기)",
+   "scenario": "C_배점없음_문의거부",
+   "step": 1,
+   "expect": {
+    "decision": "checklist",
+    "no_points": true,
+    "pending_min": 1
+   },
+   "ok": true,
+   "note": ""
+  },
+  {
+   "id": "T12",
+   "name": "문의 거부 → 같은 문의 다시 제안 안 함",
+   "scenario": "C_배점없음_문의거부",
+   "step": 3,
+   "expect": {
+    "pending_max": 0
+   },
+   "ok": true,
+   "note": ""
+  },
+  {
+   "id": "T13",
+   "name": "선호 바꿈(1개, 개인화 우선) → 1개만, 개인화 먼저",
+   "scenario": "D_개인화_선호변경",
+   "step": 2,
+   "expect": {
+    "decision": "memo",
+    "said_max": 1,
+    "first_said_title": "개인화"
+   },
+   "ok": true,
+   "note": "말함: 개인화"
+  }
+ ],
+ "model_runs": 11,
+ "blocked_without_model": 3,
+ "tokens_total": 685630,
+ "tokens_per_run": 62330,
+ "agent_repeats": 0,
+ "baseline": {
+  "repeats": 2,
+  "rejected_said": 0,
+  "per_version": [
+   {
+    "ver": "v1",
+    "said": [
+     "C-12",
+     "C-15",
+     "C-16"
+    ],
+    "repeat": []
+   },
+   {
+    "ver": "v2",
+    "said": [
+     "C-08",
+     "C-11",
+     "C-15"
+    ],
+    "repeat": [
+     "C-15"
+    ]
+   },
+   {
+    "ver": "v3",
+    "said": [
+     "C-03",
+     "C-09",
+     "C-15"
+    ],
+    "repeat": [
+     "C-15"
+    ]
+   }
+  ]
+ }
+}

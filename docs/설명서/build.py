@@ -34,6 +34,9 @@ for r in runs:
     for c in r["cases"]:
         d = case_pass.setdefault(c["id"], {"name": c["name"], "ok": 0})
         d["ok"] += 1 if c["ok"] else 0
+# 고치기 전에 돌린 결과. 실패가 나왔던 걸 숨기지 않고 같이 적으려고 따로 읽음
+pre = [json.loads(Path(p).read_text(encoding="utf-8")) for p in sorted(glob.glob(str(ROOT / "tests" / "수정전" / "결과_*.json")))]
+pre_pass, pre_total = sum(r["passed"] for r in pre), sum(r["total"] for r in pre)
 log = [json.loads(l) for l in (ROOT / "실행기록" / "log.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
 term_lines = (ROOT / "실행기록" / "터미널출력.txt").read_text(encoding="utf-8").splitlines()
 
@@ -97,7 +100,7 @@ P.append(f"""<section class="page cover">
 <div class="csub">심사표 점검 비서</div>
 <p class="cone">공고를 심사표로 바꾸고, 제출물이 바뀔 때마다<br><b>빠진 것만</b> 짚는다. 고친 건 말하지 않는다.</p>
 <div class="cnum">
-  <div><b>{rng(passed)}<small> / {total}</small></b><span>정답을 정해 둔 시험에서<br>기대대로 동작 ({N}회 실행)</span></div>
+  <div><b>{sum(passed)}<small> / {N * total}</small></b><span>정답을 정해 둔 시험 {total}건을<br>{N}회 돌려 기대대로 동작</span></div>
   <div><b class="o">{rng(agent_rep)} 대 {rng(base_rep)}</b><span>같은 지적을 반복한 횟수<br>창식이 대 매번 통째로 질문</span></div>
   <div><b>{blocked}번</b><span>모델을 부르지 않고 침묵<br>(내용이 같은 저장)</span></div>
 </div>
@@ -211,19 +214,30 @@ f"""<div class="arch">
 # 7 판단 정확성
 rows7 = [[k, e(v["name"]), f'<b class="{"ok" if v["ok"] == N else "ng"}">{v["ok"]} / {N}</b>'] for k, v in case_pass.items()]
 P.append(page(7, "판단 정확성", f"정답을 정해 둔 시험 {total}건, {N}회 실행",
-f"""<p>말해야 할 때 말하고, 말하지 말아야 할 때 침묵했는지를 본 시험이다. 빈 폴더에서 이벤트를 재생하고, 실행 기록을 단계별로 기대 행동과 비교했다.</p>
+f"""<p class="s">말해야 할 때 말하고, 침묵해야 할 때 침묵했는지를 본다. 빈 폴더에서 이벤트를 재생하고 실행 기록을 단계별로 기대 행동과 비교했다.</p>
 {table(["번호", "사례 → 기대 행동", "통과"], rows7, "t ts")}
-<div class="sum"><div><b>{rng(passed)} / {total}</b><span>회차별 통과 수</span></div><div><b>{tok:,}</b><span>모델 실행 1회 평균 토큰</span></div><div><b>{blocked}번</b><span>회차마다 모델 없이 침묵</span></div></div>
-<p class="note">이 시험은 행동 규칙을 본다. 채점가의 항목별 판정(채움 · 부족 · 빠짐)이 옳은지를 사람이 단 정답과 비교한 것은 아니다. 재현: <code>python -m changsik report</code> → tests/결과_*.md</p>"""))
+<div class="sum"><div><b>{sum(passed)} / {N * total}</b><span>{N}회 합계 (회차별 {rng(passed)} / {total})</span></div><div><b>{tok:,}</b><span>모델 실행 1회 평균 토큰</span></div><div><b>{blocked}번</b><span>회차마다 모델 없이 침묵</span></div></div>
+<h2>처음에는 {pre_total}건 중 {pre_pass}건이었다</h2>
+<p class="s">같은 시험을 {len(pre)}회 반복하니 실패가 {pre_total - pre_pass}건 나왔다. 원인을 찾아 코드로 막은 뒤의 결과가 위 표다.</p>
+{table(["실패", "원인", "조치"], [
+["T11 · T12 문의 초안 누락", "문의 제안을 에이전트 판단에만 맡김", "빠뜨리면 코드가 올린다"],
+["T10 새 기준에 침묵", "점검 도중 체크리스트를 다시 만들어 항목 번호가 바뀜", "점검 중 잠금, 비슷한 인용문은 같은 항목으로 본다"]], "t fx")}
+<p class="note">행동 규칙을 본 시험이다. 항목별 판정(채움 · 부족 · 빠짐)을 사람이 단 정답과 비교한 것은 아니다. 수정 전 결과는 tests/수정전/, 재현은 <code>python -m changsik report</code></p>"""))
+
+# 8쪽 선호 변경 전후는 가장 최근 시험 회차의 T02(기본 선호) · T13(바꾼 선호) 결과를 그대로 씀
+def said_of(cid):
+    note = next(c["note"] for c in runs[-1]["cases"] if c["id"] == cid)
+    return note.split("말함:")[-1].strip().replace(", ", " · ")
+
 
 # 8 개인화
 P.append(page(8, "개인화", "선호를 바꾸면 같은 입력에 다른 결과가 나온다",
-f"""<h2>같은 공고, 같은 설명서 v1 (시험 T13)</h2>
+f"""<h2>같은 공고, 같은 설명서 v1 (시험 T02 · T13)</h2>
 <div class="ba pers">
 <div class="b"><div class="tag">기본 선호</div><pre>max_findings: 3
-focus: []</pre><p class="m">지적 3개: 사용자 정의 · 입력 이벤트 · Deep Agents 판단<br><small>필수 조건이 먼저 나온다</small></p></div>
+focus: []</pre><p class="m">지적 3개: {e(said_of("T02"))}<br><small>필수 조건이 먼저 나온다</small></p></div>
 <div class="a"><div class="tag">바꾼 선호</div><pre>max_findings: 1
-focus: [개인화]</pre><p class="m">지적 1개: <b>개인화</b><br><small>신경 쓴다고 한 항목이 맨 앞으로 온다</small></p></div></div>
+focus: [개인화]</pre><p class="m">지적 1개: <b>{e(said_of("T13"))}</b><br><small>신경 쓴다고 한 항목이 맨 앞으로 온다</small></p></div></div>
 <h2>세 가지가 행동을 바꾼다</h2>
 {table(["", "어디에 적나", "달라지는 것"], [
 ["목표 · 선호", "profile/profile.yaml", "한 번에 듣는 지적 수, 먼저 듣고 싶은 항목"],
@@ -265,7 +279,7 @@ python -m changsik report                                  # 시험표 {total}�
 <h2>알려진 한계</h2>
 {table(["한계", "지금 상태"], [
 ["판정 자체의 정확도", "채움 · 부족 · 빠짐 판정을 사람이 단 정답과 비교하지 않았다. 시험표는 행동 규칙만 본다"],
-["실행마다 흔들림", "같은 공고에서 체크리스트 항목 수가 18~21개로 달라졌다. 모델(claude-haiku-5-5)이 temperature를 받지 않아 코드 대조로 막았다"],
+["실행마다 흔들림", f"수정 전 시험에서 {pre_total}건 중 {pre_total - pre_pass}건이 실패했다. 같은 공고에서 체크리스트 항목 수가 18~21개로 달라졌다. 모델(claude-haiku-5-5)이 temperature를 받지 않아 코드 대조로 막았다"],
 ["읽지 못하는 것", "영상, 그림 속 글자 (이미지 PDF, 그림만 있는 PPT). 영상은 대본 파일로 대신 넣어야 한다"],
 ["자동 게시", "하지 않는다. 승인한 문의는 outbox 폴더에 글로만 남는다"],
 ["예상 점수", "판정에 배점을 곱한 넓은 범위다. 실제 점수가 아니다"],
@@ -300,7 +314,7 @@ table.kv th{display:none} table.kv td:first-child{width:44pt;color:#6b7780;font-
 table.c3 td:nth-child(2),table.c3 td:nth-child(3){width:36%}
 table.ev td:last-child,table.ev th:last-child{text-align:right;padding-right:0;white-space:nowrap}
 table.st td:first-child{width:28pt} table.st td:nth-child(2){width:52pt;font-weight:700}
-table.ts td{padding:8pt 8pt 8pt 0;font-size:10.6pt} table.ts td:first-child{width:34pt}
+table.ts td{padding:3.9pt 8pt 3.9pt 0;font-size:10pt} table.fx td{font-size:9.8pt;padding:6pt 10pt 6pt 0} table.fx td:first-child{white-space:normal;width:118pt} p.s{font-size:10.4pt} table.ts td:first-child{width:34pt}
 table.ts td:last-child,table.ts th:last-child,table.rc td:nth-child(2),table.rc th:nth-child(2){text-align:right;padding-right:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.rc td:nth-child(2){padding-right:14pt;width:44pt} table.rc th:nth-child(2){padding-right:14pt}
 .sub{font-size:9.6pt;color:#6b7780}.mute{color:#6b7780}.ok{color:#1f5e3a}.ng{color:#c0392b}
@@ -332,8 +346,8 @@ pre.cmd{font-size:9.4pt;margin-bottom:4pt}
 .arrow{font-size:11pt;font-weight:700;color:#e8801a;white-space:nowrap}
 .term{background:#10212c;border-radius:5pt;padding:12pt 14pt;font-family:Consolas,Pretendard,monospace;font-size:8pt;line-height:1.66;color:#aebbc4;white-space:pre;overflow:hidden}
 .term .say{color:#ffb25e}.term .mute{color:#6f808c}.term .st{color:#e9eef2;font-weight:700;margin-top:3pt}
-.sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:22pt;padding-top:14pt;border-top:1.2pt solid #0b3a57}
-.sum b{display:block;font-size:26pt;font-weight:800;color:#0b3a57;font-variant-numeric:tabular-nums}.sum span{font-size:10pt;color:#6b7780}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14pt;padding-top:10pt;border-top:1.2pt solid #0b3a57}
+.sum b{display:block;font-size:22pt;font-weight:800;color:#0b3a57;font-variant-numeric:tabular-nums}.sum span{font-size:10pt;color:#6b7780}
 .cover{padding-top:30mm}
 .ctitle{font-size:74pt;font-weight:800;color:#0b3a57;letter-spacing:-.03em;line-height:1.1;margin-top:26mm}
 .csub{font-size:22pt;font-weight:700;color:#0b3a57;margin-top:4pt}
