@@ -5,6 +5,8 @@
   채점가    : 제출물 x 체크리스트 → 항목별 증거 / 빠진 것 / 예상 점수 범위
 하위 에이전트 수는 가점 없다고 공고에 나와 있어서 딱 둘만 둠
 """
+import os
+import uuid
 from deepagents import create_deep_agent
 from langchain_core.callbacks import get_usage_metadata_callback
 
@@ -105,11 +107,32 @@ def run(contest: str, message: str) -> dict:
         _AGENT = build()
     tools.CURRENT["contest"] = contest
     # 하위 에이전트가 쓴 토큰까지 다 세려고 콜백으로 받음
+    # 실행 번호를 내가 정해서 넘김 → 기록(log.jsonl)에서 LangSmith trace 로 바로 찾아가려고
+    rid = uuid.uuid4()
     with get_usage_metadata_callback() as cb:
         res = _AGENT.invoke({"messages": [{"role": "user", "content": message}]},
-                            config={"run_name": f"changsik:{contest}", "recursion_limit": 60})
+                            config={"run_name": f"changsik:{contest}", "run_id": rid, "recursion_limit": 60})
     tin = sum(v.get("input_tokens", 0) for v in cb.usage_metadata.values())
     tout = sum(v.get("output_tokens", 0) for v in cb.usage_metadata.values())
     tool_calls = [tc["name"] for m in res["messages"] for tc in (getattr(m, "tool_calls", None) or [])]
     return {"answer": res["messages"][-1].text, "tokens": {"in": tin, "out": tout},
-            "tool_calls": tool_calls}
+            "tool_calls": tool_calls, **_trace(rid)}
+
+
+_PROJECT_URL = None
+
+
+def _trace(rid) -> dict:
+    """trace 켜져 있을 때만 번호랑 주소 남김. 주소 못 구하면 번호만"""
+    global _PROJECT_URL
+    if os.getenv("LANGSMITH_TRACING", "").lower() != "true":
+        return {}
+    out = {"trace_id": str(rid)}
+    try:
+        if _PROJECT_URL is None:
+            from langsmith import Client
+            _PROJECT_URL = Client().read_project(project_name=os.getenv("LANGSMITH_PROJECT", "default")).url
+        out["trace_url"] = f"{_PROJECT_URL}/r/{rid}"
+    except Exception:
+        pass
+    return out
