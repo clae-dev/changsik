@@ -4,7 +4,7 @@
 사전 차단이 제대로 먹는지까지만 확인하는 용도
 다음 단계에서 HANDLERS 에 E1(체크리스트), E2(점검 메모) 붙일 예정
 """
-from . import runlog
+from . import runlog, events
 from .events import Event
 
 # kind -> 처리 함수. 함수는 dict 돌려줌 {decision, reason, ...}
@@ -17,7 +17,16 @@ def handle(event: Event) -> dict:
     if fn is None:
         out = {"decision": "pending", "reason": "아직 판단 단계 안 붙음"}
     else:
-        out = fn(event)
+        try:
+            out = fn(event)
+        except Exception as ex:
+            # 모델 호출 실패 · 시간 초과 · 깨진 파일 같은 걸로 통째로 멈추면 안 됨. 기록 남기고 계속 감
+            out = {"decision": "error", "reason": f"{type(ex).__name__}: {str(ex)[:200]}"}
+    if out.get("decision") == "error":
+        # 훑을 때 이미 '본 파일'로 적어놔서, 그냥 두면 다음에 침묵으로 넘어가 버림
+        # 실패한 건 안 본 걸로 되돌려서 다음 훑기 때 다시 시도하게 함
+        events.rollback(event)
+        out["retry"] = "다음 훑기 때 다시 시도"
     rec = runlog.write({"contest": event.contest, "event": event.to_dict(), "prefilter": "pass", **out})
     return rec
 

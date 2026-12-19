@@ -7,6 +7,7 @@
 → 모델이 대회 이름 잘못 넣어서 엉뚱한 폴더 건드리는 일 없게
 """
 import json
+import os
 import re
 from typing import Literal
 
@@ -29,11 +30,27 @@ def _c() -> str:
     return CURRENT["contest"]
 
 
+# 파일 하나에서 읽는 글자 수 한도. 수백 쪽 PDF 를 통째로 넣으면 모델 한도를 넘겨서 실패함
+MAX_CHARS = int(os.getenv("CHANGSIK_MAX_CHARS", "60000"))
+
+
+def _safe_read(p) -> str:
+    """파일 하나 읽기. 깨졌거나 잠긴 파일이어도 멈추지 않고 '못 읽음'이라고 적어서 넘김"""
+    try:
+        t = read_text(p)
+    except Exception as ex:
+        return f"(이 파일은 읽지 못함: {type(ex).__name__})"
+    if len(t) > MAX_CHARS:
+        SESSION.setdefault("truncated", set()).add(p.name)
+        t = t[:MAX_CHARS] + f"\n(이 파일은 길어서 앞 {MAX_CHARS:,}자만 읽음. 뒤쪽 내용은 확인하지 못함)"
+    return t
+
+
 def notice_text() -> str:
     """공고 폴더 파일 전부 이어붙인 글. 인용 대조할 때 원문으로 씀"""
     parts = []
     for p in _files(_c(), paths.NOTICE_DIR):
-        parts.append(f"===== 공고 파일: {p.name} =====\n{read_text(p)}")
+        parts.append(f"===== 공고 파일: {p.name} =====\n{_safe_read(p)}")
     return "\n\n".join(parts)
 
 
@@ -92,10 +109,19 @@ def save_checklist(items: list[ChecklistItem]) -> str:
     used = set(old.values())
     taken = set()          # 옛 번호 하나를 새 항목 둘이 나눠 갖지 않게
     n = 1
+    # 먼저 인용문이 글자 그대로 같은 것부터 번호를 줌. 그 다음에 '비슷한 것' 을 봄
+    # 한 번에 하면 긴 인용문이 짧은 인용문 항목의 번호를 먼저 가져가서 서로 뒤바뀔 수 있음
     for d in ok:
-        k = store_key(d)
-        same = old.get(k) or _similar_id(k, old, taken)
+        d.pop("id", None)
+        same = old.get(store_key(d))
         if same and same not in taken:
+            d["id"] = same
+            taken.add(same)
+    for d in ok:
+        if "id" in d:
+            continue
+        same = _similar_id(store_key(d), old, taken)
+        if same:
             d["id"] = same
             taken.add(same)
         else:
@@ -153,7 +179,7 @@ def submission_text() -> str:
     """제출물 폴더 파일 전부 이어붙인 글. 증거 문장 대조할 때 씀"""
     parts = []
     for p in _files(_c(), paths.SUBMIT_DIR):
-        parts.append(f"===== 제출물 파일: {p.name} =====\n{read_text(p)}")
+        parts.append(f"===== 제출물 파일: {p.name} =====\n{_safe_read(p)}")
     return "\n\n".join(parts)
 
 
@@ -208,7 +234,8 @@ def save_assessment(items: list[Assessment]) -> str:
     ver = SESSION.get("version", 1)
     prof = load_profile()
     res = review.apply(_c(), out, ver, prefs=prof.get("prefs", {}), patterns=prof.get("patterns", []))
-    SESSION.update(assess=out, review=res)
+    # 채점가가 두 번에 나눠 저장해도 앞의 판정이 안 지워지게 합침 (점수 범위 계산에 전부 필요)
+    SESSION.update(assess={**SESSION.get("assess", {}), **out}, review=res)
     return json.dumps({"saved": len(out), "downgraded": fixed,
                        "candidates": len(res["candidates"]), "resolved_now": res["resolved_now"]},
                       ensure_ascii=False)

@@ -85,7 +85,11 @@ def scan(contest: str) -> tuple[list[Event], list[str]]:
     for sub in (paths.NOTICE_DIR, paths.SUBMIT_DIR):
         for p in _files(contest, sub):
             rel = p.relative_to(base).as_posix()
-            h = file_hash(p)
+            try:
+                h = file_hash(p)
+            except OSError:
+                # 파워포인트 · 워드가 쥐고 있거나 저장 중인 파일. 이번엔 건너뛰고 다음 훑기 때 다시 봄
+                continue
             old = snap.get(rel)
             if old == h:
                 continue                      # 그대로임, 볼 것도 없음
@@ -104,6 +108,23 @@ def scan(contest: str) -> tuple[list[Event], list[str]]:
     events = _merge_notice_events(events)
     save_snapshot(contest, new_snap)
     return events, blocked
+
+
+def rollback(event: Event):
+    """처리 실패한 이벤트를 '안 본 것'으로 되돌림. 다음 scan 에서 같은 이벤트가 다시 나옴"""
+    if event.kind == "E4":
+        # 마감 브리핑은 '했다' 표시만 지우면 됨
+        meta = contest_meta(event.contest)
+        meta.pop("briefed", None)
+        save_contest_meta(event.contest, meta)
+        return
+    snap = load_snapshot(event.contest)
+    prev = event.detail.get("prev_hash")
+    if prev:
+        snap[event.path] = prev
+    else:
+        snap.pop(event.path, None)
+    save_snapshot(event.contest, snap)
 
 
 def _merge_notice_events(events: list[Event]) -> list[Event]:

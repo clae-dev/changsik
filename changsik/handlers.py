@@ -72,17 +72,34 @@ def on_submission(event, only_items=None, note=""):
 
     # only_items 는 도구 쪽(read_findings, write_memo)에서 후보 거를 때 봄
     msg = note or f"제출물이 새로 저장됐다 ({event.path}, v{meta['sub_version']}). 점검해라."
-    out = agent.run(c, msg)
+    bumped = only_items is None
+
+    def undo_version():
+        # 실패하면 올려둔 제출물 버전 도로 내림 (다시 시도할 때 v2 를 건너뛰고 v3 가 되면 안 되니까)
+        if bumped:
+            m = events.contest_meta(c)
+            m["sub_version"] = max(0, m.get("sub_version", 1) - 1)
+            events.save_contest_meta(c, m)
+
+    try:
+        out = agent.run(c, msg)
+    except Exception:
+        undo_version()
+        raise
     # 채점가가 save_assessment 를 부르면 review.apply 결과가 SESSION["review"] 에 들어와 있음
     S = tools.SESSION
     res = S.get("review")
     if res is None:
+        undo_version()
         return {"decision": "error", "reason": "채점 결과가 저장 안 됨", **out}
     rng = review.score_range(list(res["checklist"].values()), S.get("assess", {}))
     c_ = review.counts(store.load_findings(c))
     base = {"version": S["version"], "score_range": rng, "resolved_now": res["resolved_now"],
             "reopened": res["reopened"], "candidates": [f["id"] for f in res["candidates"]],
             "dropped_picks": S.get("dropped_picks", []), **out}
+    if S.get("truncated"):
+        # 너무 길어서 앞부분만 읽은 파일이 있으면 기록에 남김 (뒤쪽 증거를 못 봤을 수 있음)
+        base["truncated"] = sorted(S["truncated"])
     if not S.get("memo_decided") and res["candidates"]:
         # 에이전트가 메모 결정을 안 하고 끝난 경우. 말할 후보가 있는데 그냥 넘어가면 안 돼서 코드가 대신 고름
         from .tools import load_profile
