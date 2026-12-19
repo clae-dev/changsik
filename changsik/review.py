@@ -44,8 +44,12 @@ def score_range(checklist: list[dict], assess: dict) -> tuple[int, int] | None:
     return round(lo), round(hi)
 
 
+# 제출물 문서로는 확인이 안 되는 항목 종류. 이건 지적으로 안 만듦
+NOT_IN_DOCS = ("마감", "가점없음", "기타")
+
+
 def apply(contest: str, assess: dict, version: int, prefs: dict | None = None,
-          patterns: list[dict] | None = None) -> dict:
+          patterns: list[dict] | None = None, only_items: set | None = None) -> dict:
     """채점 결과로 지적 기록 갱신. 돌려주는 것: 말할 후보, 해결된 것 등"""
     findings = store.load_findings(contest)
     idx = store.by_item(findings)
@@ -54,6 +58,14 @@ def apply(contest: str, assess: dict, version: int, prefs: dict | None = None,
 
     for item_id, a in assess.items():
         if item_id not in cl:
+            continue
+        if only_items is not None and item_id not in only_items:
+            # 공고만 바뀐 경우(E3). 제출물은 그대로니까 바뀐 기준 말고는 판정을 안 건드림
+            # 안 그러면 같은 문서를 다시 채점하면서 이미 해결된 게 도로 열리는 일이 생김 (새 폴더 재현 때 실제로 나옴)
+            continue
+        if cl[item_id].get("kind") in NOT_IN_DOCS:
+            # 마감 시각 · 심사 방식 같은 건 제출물 파일을 봐서는 알 수 없음
+            # 내 제출물로 돌려보니 "제출 시각 증거가 없다" 같은 고칠 수 없는 지적이 나와서 뺌. 마감은 E4 가 시계로 챙김
             continue
         f = idx.get(item_id)   # 이 항목에 걸려 있던 지적 (없으면 None)
         missing = a["status"] in ("빠짐", "부족")

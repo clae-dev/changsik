@@ -233,7 +233,8 @@ def save_assessment(items: list[Assessment]) -> str:
     # 채점가가 빼먹은 항목은 '빠짐'이 아니라 그냥 안 본 걸로 둠 (괜히 지적 안 만들게)
     ver = SESSION.get("version", 1)
     prof = load_profile()
-    res = review.apply(_c(), out, ver, prefs=prof.get("prefs", {}), patterns=prof.get("patterns", []))
+    res = review.apply(_c(), out, ver, prefs=prof.get("prefs", {}), patterns=prof.get("patterns", []),
+                       only_items=SESSION.get("only_items"))
     # 채점가가 두 번에 나눠 저장해도 앞의 판정이 안 지워지게 합침 (점수 범위 계산에 전부 필요)
     SESSION.update(assess={**SESSION.get("assess", {}), **out}, review=res)
     return json.dumps({"saved": len(out), "downgraded": fixed,

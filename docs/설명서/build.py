@@ -104,7 +104,7 @@ P.append(f"""<section class="page cover">
   <div><b class="o">{rng(agent_rep)} 대 {rng(base_rep)}</b><span>같은 지적을 반복한 횟수<br>창식이 대 매번 통째로 질문</span></div>
   <div><b>{blocked}번</b><span>모델을 부르지 않고 침묵<br>(내용이 같은 저장)</span></div>
 </div>
-<div class="cmeta"><div><span>작품명</span>창식이</div><div><span>팀명</span>조창래 (1인 참가)</div><div><span>대상 사용자</span>공모전에 혼자 나가는 개발자</div><div><span>모델 · 틀</span>claude-haiku-5-5 · LangChain Deep Agents</div></div>
+<div class="cmeta"><div><span>작품명</span>창식이</div><div><span>팀명</span>아기창식</div><div><span>대상 사용자</span>공모전에 혼자 나가는 개발자</div><div><span>모델 · 틀</span>claude-haiku-5-5 · LangChain Deep Agents</div></div>
 <div class="foot"><span>창식이 · 심사표 점검 비서</span><span>1 / 10</span></div></section>""")
 
 # 2 문제
@@ -178,6 +178,12 @@ f"""<div class="two"><div><h2>사용자 정의 (profile/profile.yaml)</h2>
 <div class="flow"><span>파일 저장</span><i>→</i><span>공백을 뺀 내용의 해시 비교</span><i>→</i><span class="g">같으면 침묵<small>모델 미사용</small></span><i>/</i><span class="o">다르면 에이전트 호출</span></div>
 <p class="note">읽는 형식: pdf · pptx · docx · md · txt · html. 띄어쓰기만 바뀐 저장, 이름만 다른 사본은 여기서 끝난다. 실제 파일 감시(<code>watch</code>)와 기록해 둔 이벤트 재생(<code>replay</code>) 모두 같은 길을 탄다.</p>"""))
 
+# 5쪽: 메모가 그림으로만 들어가 있으면 글자로 읽는 쪽(창식이 포함)은 내용을 못 봄
+# 내 제출물을 창식이로 돌렸더니 이걸 짚어서, 메모 첫 지적을 글자로도 같이 넣음
+_md = sorted((ROOT / "실행기록" / "메모").glob("memo_v2_*.md"))[0].read_text(encoding="utf-8").splitlines()
+_i = next(i for i, l in enumerate(_md) if l.startswith("1. "))
+memo_txt = "<br>".join(e(l.strip()) for l in _md[_i:_i + 3] if l.strip())
+
 # 5 결과물
 P.append(page(5, "결과물", "점검 메모 한 장. 빠진 것, 근거, 고칠 곳",
 f"""<div class="shot"><img src="memo.png"><div class="cap">
@@ -187,7 +193,8 @@ f"""<div class="shot"><img src="memo.png"><div class="cap">
 <div><b>4</b>고칠 곳은 위치만 짚는다. 대신 써 주지 않는다</div>
 <div><b>5</b>이미 알린 것, 해결, 거절은 숫자로만. 다시 적지 않는다</div>
 </div></div>
-<p class="note">전체 흐름 재생에서 설명서 v2를 저장했을 때 실제로 나온 메모다 (실행기록/메모/). 같은 내용이 md 파일로도 남는다.</p>"""))
+<p class="note">전체 흐름 재생에서 설명서 v2를 저장했을 때 실제로 나온 메모다 (실행기록/메모/). 같은 내용이 md 파일로도 남는다.</p>
+<div class="mtxt"><span>메모 원문 (첫 지적, 글자 그대로)</span>{memo_txt}</div>"""))
 
 # 6 판단
 P.append(page(6, "판단 · Deep Agents", "판정은 에이전트가, 말할지 말지는 코드가 정한다",
@@ -258,13 +265,14 @@ f"""{term(4, 7, skip=(5,))}
 <div><h2>밖에 영향을 주는 행동</h2>
 <p>주최 측 문의 글 하나뿐이다. 초안만 만들어 승인 대기로 두고, 게시는 사람이 한다. <b>거부하면 같은 문의를 다시 제안하지 않는다.</b></p></div></div>
 <h2>실행 기록 {len(log)}건 (전체 흐름 재생 1회)</h2>
-{table(["최종 결정", "건수", "기록에 남는 것"], [
-["점검 메모 남김", kinds.get("memo", 0), "말한 지적과 문장, 말할 후보 전체, 해결된 것, 도구 호출 순서, 토큰, trace 주소"],
-["체크리스트 만듦", kinds.get("checklist", 0), "항목 수와 종류, 승인 대기 문의, 도구 호출 순서, trace 주소"],
-["침묵", kinds.get("silent", 0), "침묵한 이유, 사전 차단 표시"],
-["거절 · 거부 반영", kinds.get("rejected", 0) + kinds.get("denied", 0), "대상 번호와 사용자가 적은 이유"],
-["마감 브리핑", kinds.get("briefing", 0), "다시 알린 필수 항목 번호"]], "t rc")}
-<p class="note">runs/log.jsonl 한 줄이 실행 한 번이다. 모델을 부른 실행은 LangSmith trace와 번호로 이어진다. 12건 전부 저장소 실행기록/ 폴더에 있다.</p>"""))
+<div class="two tr"><div>{table(["최종 결정", "건수"], [
+["점검 메모 남김", kinds.get("memo", 0)],
+["체크리스트 만듦", kinds.get("checklist", 0)],
+["침묵", kinds.get("silent", 0)],
+["거절 · 거부 반영", kinds.get("rejected", 0) + kinds.get("denied", 0)],
+["마감 브리핑", kinds.get("briefing", 0)]], "t rc")}</div>
+<div class="trace"><img src="trace.png"><span>LangSmith trace 화면 (내 설명서 v2를 점검한 실행). 메인 → task → 채점가 순서와 단계마다 걸린 시간, 토큰이 남는다</span></div></div>
+<p class="note">runs/log.jsonl 한 줄이 실행 한 번이다. 모델을 부른 실행은 LangSmith trace와 번호로 이어진다. 12건 전부 저장소 실행기록/ 폴더에 있고, 이 설명서 자체를 점검한 기록은 실행기록/내제출물점검/ 에 있다.</p>"""))
 
 # 10 재현 한계
 P.append(page(10, "재현 · 범위 · 한계", "한 줄로 다시 돌려 볼 수 있다",
@@ -333,6 +341,8 @@ pre.cmd{font-size:9.4pt;margin-bottom:4pt}
 .flow span small{display:block;font-size:8.4pt;font-weight:500}
 .flow span.g{color:#6b7780;border-color:#9aa3a9}.flow span.o{background:#e8801a;border-color:#e8801a;color:#fff}
 .flow i{font-style:normal;color:#6b7780;font-size:11pt}
+.mtxt{margin-top:10pt;padding:9pt 12pt;border:.8pt solid #d9d3c4;border-radius:4pt;font-size:9.2pt;line-height:1.65;color:#14212b}.mtxt span{display:block;font-size:8.2pt;font-weight:700;color:#e8801a;margin-bottom:3pt}
+.two.tr{grid-template-columns:58mm 1fr;align-items:start}.trace img{width:100%;border:.8pt solid #d9d3c4;border-radius:4pt;display:block}.trace span{display:block;font-size:8.2pt;line-height:1.5;color:#6b7780;margin-top:4pt}
 .shot{display:grid;grid-template-columns:118mm 1fr;gap:16pt;align-items:start}
 .shot img{width:118mm;border:.8pt solid #d9d3c4;border-radius:4pt;display:block}
 .cap div{font-size:10.4pt;line-height:1.62;padding:12pt 0 12pt 22pt;border-bottom:.6pt solid #d9d3c4;position:relative}
