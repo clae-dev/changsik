@@ -37,6 +37,8 @@ for r in runs:
 # 고치기 전에 돌린 결과. 실패가 나왔던 걸 숨기지 않고 같이 적으려고 따로 읽음
 # 판정 시험 (tests/판정시험.py) 결과. 초안을 여러 번 점검시켜서 없는 걸 있다고 하는지 본 것
 J = json.loads((ROOT / "tests" / "판정시험_자료" / "결과.json").read_text(encoding="utf-8"))
+# 내가 직접 단 판정이랑 비교한 것 (tests/정답표/)
+H = json.loads((ROOT / "tests" / "정답표" / "일치.json").read_text(encoding="utf-8"))
 pre = [json.loads(Path(p).read_text(encoding="utf-8")) for p in sorted(glob.glob(str(ROOT / "tests" / "수정전" / "결과_*.json")))]
 pre_pass, pre_total = sum(r["passed"] for r in pre), sum(r["total"] for r in pre)
 log = [json.loads(l) for l in (ROOT / "실행기록" / "log.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -98,7 +100,7 @@ P = []
 # 1 표지
 P.append(f"""<section class="page cover">
 <div class="kick">2026 LangChain Personal Agent Hackathon · 설명서</div>
-<div class="ctitle">창식이</div>
+<img class="cimg" src="cover.jpg"><div class="ctitle">창식이</div>
 <div class="csub">심사표 점검 비서</div>
 <p class="cone">공고를 심사표로 바꾸고, 제출물이 바뀔 때마다<br><b>빠진 것만</b> 짚는다. 고친 건 말하지 않는다.</p>
 <div class="cnum">
@@ -106,7 +108,15 @@ P.append(f"""<section class="page cover">
   <div><b class="o">{rng(agent_rep)} 대 {rng(base_rep)}</b><span>같은 지적을 반복한 횟수<br>창식이 대 매번 통째로 질문</span></div>
   <div><b>{blocked}번</b><span>모델을 부르지 않고 침묵<br>(내용이 같은 저장)</span></div>
 </div>
-<div class="cmeta"><div><span>작품명</span>창식이</div><div><span>팀명</span>아기창식</div><div><span>대상 사용자</span>공모전에 혼자 나가는 개발자</div><div><span>모델 · 틀</span>claude-haiku-5-5 · LangChain Deep Agents</div></div>
+<div class="creq"><h2>공고가 요구한 것 → 이 설명서 어디에 있나</h2>
+{table(["요구", "창식이에서는", "쪽"], [
+["사용자", "공모전에 혼자 나가는 개발자. 목표 · 선호 · 지난 대회 이력을 파일에 적어 둔다", "4 · 8"],
+["입력", "공고 도착, 제출물 새 버전, 공고 변경, 마감 24시간 전", "4"],
+["판단", "Deep Agents 메인 하나와 하위 에이전트 둘. 인용 대조와 반복 금지는 코드가 맡는다", "6 · 7"],
+["결과", "점검 메모 한 장. 빠진 것, 공고 원문 근거, 고칠 곳", "5"],
+["통제", "바뀐 게 없으면 침묵한다. 주최 측 문의는 초안만 만들고 승인을 기다린다", "9"],
+["기록", f"실행 {len(log)}건 기록과 LangSmith trace, 실행별 토큰", "9 · 10"]], "t rq")}</div>
+<div class="cmeta"><div><span>작품 · 팀</span>창식이 · 아기창식</div><div><span>대상 사용자</span>공모전에 혼자 나가는 개발자</div><div><span>모델 · 틀</span>claude-haiku-5-5 · Deep Agents</div><div><span>저장소</span>github.com/clae-dev/changsik</div></div>
 <div class="foot"><span>창식이 · 심사표 점검 비서</span><span>1 / 10</span></div></section>""")
 
 # 2 문제
@@ -186,6 +196,11 @@ _md = sorted((ROOT / "실행기록" / "메모").glob("memo_v2_*.md"))[0].read_te
 _i = next(i for i, l in enumerate(_md) if l.startswith("1. "))
 memo_txt = "<br>".join(e(l.strip()) for l in _md[_i:_i + 3] if l.strip())
 
+_v2 = (ROOT / "examples" / "langchain" / "설명서_v2.md").read_text(encoding="utf-8").splitlines()
+v2_heads = " · ".join(l[3:].strip() for l in _v2 if l.startswith("## "))
+_j = next(i for i, l in enumerate(_v2) if l.startswith("## 해결하는 문제"))
+v2_txt = "<br>".join(e(l) for l in _v2[_j:_j + 3] if l.strip())
+
 # 5 결과물
 P.append(page(5, "결과물", "점검 메모 한 장. 빠진 것, 근거, 고칠 곳",
 f"""<div class="shot"><img src="memo.png"><div class="cap">
@@ -194,13 +209,17 @@ f"""<div class="shot"><img src="memo.png"><div class="cap">
 <div><b>3</b>지적마다 <b>공고 원문 인용</b>. 인용이 공고에 실제로 있는지 코드가 대조한다</div>
 <div><b>4</b>고칠 곳은 위치만 짚는다. 대신 써 주지 않는다</div>
 <div><b>5</b>이미 알린 것, 해결, 거절은 숫자로만. 다시 적지 않는다</div>
+<div class="inp"><span>입력 · 그때 저장한 설명서 v2</span>{v2_txt}<br>…<em>적혀 있던 장: {e(v2_heads)}</em></div>
 </div></div>
 <p class="note">전체 흐름 재생에서 설명서 v2를 저장했을 때 실제로 나온 메모다 (실행기록/메모/). 같은 내용이 md 파일로도 남는다.</p>
 <div class="mtxt"><span>메모 원문 (첫 지적, 글자 그대로)</span>{memo_txt}</div>"""))
 
+_r5 = next(r for r in log if r["step"] == 5)
+call_order = " → ".join(_r5["tool_calls"])
+
 # 6 판단
 P.append(page(6, "판단 · Deep Agents", "판정은 에이전트가, 말할지 말지는 코드가 정한다",
-f"""<div class="arch">
+f"""<div class="tight"><div class="arch">
 <div class="col"><div class="box main">메인 에이전트<small>create_deep_agent</small></div>
 <div class="tools">read_checklist · read_findings · read_profile<br>write_memo · request_post_question</div></div>
 <div class="arrow">task →</div>
@@ -212,13 +231,19 @@ f"""<div class="arch">
 ["2", "채점가", "체크리스트와 제출물 원문을 읽고 항목마다 판정과 증거 문장을 저장한다"],
 ["3", "코드", "증거 문장이 제출물에 실제로 있는지 대조한다. 없으면 '채움'을 '부족'으로 내린다"],
 ["4", "코드", "이전 지적 기록과 비교해 새 지적 · 해결 · 다시 빠짐을 정하고, 말할 후보를 순서대로 뽑는다"],
-["5", "메인", "지적 기록과 내 선호를 읽고 후보 중에서 고른다. 고를 게 없으면 메모를 쓰지 않는다"]], "t st")}
+["5", "메인", "지적 기록과 내 선호를 읽고 후보 중에서 고른다. 고를 게 없으면 메모를 쓰지 않는다"]], "t st cp")}
+<p class="note seq">실행 기록 4번에서 메인이 부른 순서: <code>{call_order}</code> (채점가 안쪽은 9쪽 trace)</p>
+<h2>Deep Agents 에서 쓴 것과 안 쓴 것</h2>
+{table(["기능", "어떻게 썼나", "이유"], [
+["subagents", "기준정리가, 채점가 둘. 메인이 task 로 맡긴다", "공고 읽기와 채점을 나눴다. 메인은 원문을 읽는 도구가 없고 저장된 판정만 본다"],
+["tools", "직접 만든 도구 10개. 메인 5 · 기준정리가 2 · 채점가 3", "저장 도구가 인용을 원문과 대조하고, 안 맞는 항목은 돌려보낸다"],
+["안 쓴 것", "interrupt_on · memory · skills", "승인은 껐다 켜도 남아야 해서 파일로 둔다. 선호와 이력은 yaml 을 도구로 읽는다"]], "t cp f3")}
 <h2>모델에 맡기지 않은 것</h2>
 {table(["규칙", "이유"], [
 ["원문 인용 대조", "공고에 없는 기준, 제출물에 없는 증거를 지어내는 것을 막는다"],
 ["항목 번호 고정", "인용문이 같으면 같은 항목. 다시 뽑아도 '이미 말한 것'을 알아본다"],
 ["말할 후보 = 열려 있고 한 번도 말하지 않은 지적", "반복하지 않는다는 규칙이 실행마다 흔들리면 안 된다"],
-["배점은 인용문이 있는 줄에 숫자가 있을 때만", "배점을 지어내지 않는다"]], "t")}"""))
+["배점은 인용문이 있는 줄에 숫자가 있을 때만", "배점을 지어내지 않는다"]], "t cp")}</div>"""))
 
 # 7 판단 정확성
 rows7 = [[k, e(v["name"]), f'<b class="{"ok" if v["ok"] == N else "ng"}">{v["ok"]} / {N}</b>'] for k, v in case_pass.items()]
@@ -231,7 +256,7 @@ f"""<p class="s">말해야 할 때 말하고, 침묵해야 할 때 침묵했는�
 {table(["실패", "원인", "조치"], [
 ["T11 · T12 문의 초안 누락", "문의 제안을 에이전트 판단에만 맡김", "빠뜨리면 코드가 올린다"],
 ["T10 새 기준에 침묵", "점검 도중 체크리스트를 다시 만들어 항목 번호가 바뀜", "점검 중 잠금, 비슷한 인용문은 같은 항목으로 본다"]], "t fx")}
-<p class="note">위는 행동 규칙을 본 시험이다. 판정 자체는 따로 봤다. 세 문단짜리 초안을 {J["n"]}회 점검시켰을 때 없는 것을 있다고 한 판정은 {J["filled"][0]} / {J["filled"][1]}건, 핵심 낱말이 초안에 없는 항목을 빠짐으로 잡은 것은 {J["miss_ok"][0]} / {J["miss_ok"][1]}건, 반복해도 같은 판정은 {J["same"][0]} / {J["same"][1]}건이다. 정답은 낱말 검색으로 정했고 사람이 단 정답과 비교한 것은 아니다. 재현은 <code>python -m changsik report</code>, <code>python tests/판정시험.py</code></p>"""))
+<p class="note">판정 자체는 따로 봤다. 세 문단짜리 초안을 {J["n"]}회 점검시켰을 때 없는 것을 있다고 한 판정은 {J["filled"][0]} / {J["filled"][1]}건, 핵심 낱말이 초안에 없는 항목을 빠짐으로 잡은 것은 {J["miss_ok"][0]} / {J["miss_ok"][1]}건, 반복해도 같은 판정은 {J["same"][0]} / {J["same"][1]}건이다. 내가 16개 항목에 직접 단 판정과는 {H["hit"][0]} / {H["hit"][1]}건이 같았다. 다른 {H["hit"][1] - H["hit"][0]}건은 전부 창식이가 나보다 엄하게 본 쪽이고, 너그럽게 본 것은 {H["loose"]}건이다. 재현은 <code>python -m changsik report</code>, <code>python tests/판정시험.py</code></p>"""))
 
 # 8쪽 선호 변경 전후는 가장 최근 시험 회차의 T02(기본 선호) · T13(바꾼 선호) 결과를 그대로 씀
 def said_of(cid):
@@ -276,30 +301,41 @@ f"""{term(4, 7, skip=(5,))}
 <div class="trace"><img src="trace.png"><span>LangSmith trace 화면 (내 설명서 v2를 점검한 실행). 메인 → task → 채점가 순서와 단계마다 걸린 시간, 토큰이 남는다</span></div></div>
 <p class="note">runs/log.jsonl 한 줄이 실행 한 번이다. 모델을 부른 실행은 LangSmith trace와 번호로 이어지고, 기록표의 trace 주소는 로그인 없이 열린다. 12건 전부 저장소 실행기록/ 폴더에 있고, 이 설명서 자체를 점검한 기록은 실행기록/내제출물점검/ 에 있다.</p>"""))
 
+KIND = {"checklist": "체크리스트 만듦", "memo": "점검 메모 남김"}
+tok_rows = [[str(i), f'{r["event"]["kind"]} {e(r["event"]["path"])}', KIND.get(r["decision"], r["decision"]),
+             f'{len(r["tool_calls"])}회', f'{r["tokens"]["in"]:,}', f'{r["tokens"]["out"]:,}']
+            for i, r in enumerate(log, 1) if r.get("tokens")]
+_ti = sum(r["tokens"]["in"] for r in log if r.get("tokens")); _to = sum(r["tokens"]["out"] for r in log if r.get("tokens"))
+tok_rows.append(["합계", f"모델을 부른 {len(tok_rows)}건", "", "", f"{_ti:,}", f"{_to:,}"])
+
 # 10 재현 한계
 P.append(page(10, "재현 · 범위 · 한계", "한 줄로 다시 돌려 볼 수 있다",
-f"""<pre class="cmd">pip install -r requirements.txt          # 파이썬 3.12
+f"""<div class="tight"><pre class="cmd">git clone https://github.com/clae-dev/changsik && cd changsik
+pip install -r requirements.txt          # 파이썬 3.12
 copy .env.example .env                    # ANTHROPIC_API_KEY 채우기
 python -m changsik replay examples/replay_00_full.json     # 전체 흐름 13단계
 python -m changsik report                                  # 시험표 {total}건 + 비교군</pre>
-<div class="two"><div><h2>기존 자산</h2>
-<ul><li>LangChain Deep Agents (create_deep_agent, 하위 에이전트 위임)</li><li>LangSmith trace</li><li>pypdf (PDF 글자 추출)</li></ul></div>
-<div><h2>새로 만든 것</h2>
-<ul><li>폴더 감시 · 이벤트 재생 · 사전 차단</li><li>원문 인용 대조, 항목 번호 고정</li><li>지적 기록과 침묵 · 반복 · 거절 규칙</li><li>공고 변경 비교, 마감 브리핑, 문의 승인 흐름</li><li>지난 대회 이력에서 패턴 뽑기</li><li>시험표와 비교군, 점검 메모 (md · HTML)</li></ul></div></div>
+<h2>실행별 토큰 (전체 흐름 재생 1회)</h2>
+{table(["기록", "입력 이벤트", "최종 결정", "메인 도구 호출", "입력 토큰", "출력 토큰"], tok_rows, "t cp tk")}
+<p class="note n2">나머지 {len(log) - len(tok_rows) + 1}건은 모델을 부르지 않아 0이다. 하위 에이전트가 쓴 토큰까지 합친 값이고, 번호는 실행기록/README.md 표의 번호다.</p>
+<h2>기존 자산과 새로 만든 것</h2>
+{table(["", ""], [
+["기존 자산", "LangChain Deep Agents (create_deep_agent, 하위 에이전트 위임), LangSmith trace, pypdf"],
+["새로 만든 것", "폴더 감시 · 이벤트 재생 · 사전 차단, 원문 인용 대조와 항목 번호 고정, 지적 기록과 침묵 · 반복 · 거절 규칙, 공고 변경 비교, 마감 브리핑, 문의 승인 흐름, 지난 대회 이력에서 패턴 뽑기, 시험표와 비교군, 점검 메모"]], "t kv cp w2")}
 <h2>알려진 한계</h2>
 {table(["한계", "지금 상태"], [
-["판정 자체의 정확도", "채움 · 부족 · 빠짐 판정을 사람이 단 정답과 비교하지 않았다. 확인한 것은 없는 것을 있다고 하지 않는지와 반복 일관성까지다"],
-["실행마다 흔들림", f"수정 전 시험에서 {pre_total}건 중 {pre_total - pre_pass}건이 실패했다. 같은 공고에서 체크리스트 항목 수가 18~21개로 달라졌다. 모델(claude-haiku-5-5)이 temperature를 받지 않아 코드 대조로 막았다"],
-["읽지 못하는 것", "영상, 그림 속 글자 (이미지 PDF, 그림만 있는 PPT). 영상은 대본 파일로 대신 넣어야 한다"],
+["판정 자체의 정확도", f"내가 단 판정과 {H['hit'][0]} / {H['hit'][1]}건 일치. 정답을 단 사람이 나 한 명이고 초안 하나뿐이다. 창식이 판정을 본 뒤에 적었다"],
+["실행마다 흔들림", f"수정 전 시험에서 {pre_total}건 중 {pre_total - pre_pass}건이 실패했다. 같은 공고에서 체크리스트 항목 수가 18~21개로 달라졌다. 모델이 temperature를 받지 않아 코드 대조로 막았다"],
+["읽지 못하는 것", "영상, 그림 속 글자. 영상은 대본 파일로 대신 넣어야 한다"],
 ["자동 게시", "하지 않는다. 승인한 문의는 outbox 폴더에 글로만 남는다"],
 ["예상 점수", "판정에 배점을 곱한 넓은 범위다. 실제 점수가 아니다"],
-["비용", f"모델 실행 1회에 평균 {tok:,} 토큰. Deep Agents 기본 지시문이 크다"]], "t")}
-<p class="key">창식이는 제출물을 대신 쓰지 않는다. <b>빠진 증거와 근거 조항을 짚는 데까지</b>만 한다.</p>"""))
+["비용", f"모델 실행 1회에 평균 {tok:,} 토큰. Deep Agents 기본 지시문이 크다"],
+["대신 써 주기", "하지 않는다. 빠진 증거와 근거 조항을 짚는 데까지만 한다"]], "t cp")}</div>"""))
 
 CSS = """
 @page{size:A4;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;color:#14212b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Pretendard,"Noto Sans KR","Malgun Gothic",sans-serif;color:#14212b;word-break:keep-all;overflow-wrap:break-word;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{width:210mm;height:297mm;padding:17mm 18mm 15mm;background:#f7f5ef;position:relative;overflow:hidden;page-break-after:always}
 .kick{font-size:10pt;font-weight:700;color:#e8801a;letter-spacing:.02em}
 h1{font-size:25pt;font-weight:800;color:#0b3a57;line-height:1.32;margin:6pt 0 18pt;letter-spacing:-.015em;padding-bottom:11pt;border-bottom:1.6pt solid #0b3a57}
@@ -324,7 +360,7 @@ table.kv th{display:none} table.kv td:first-child{width:44pt;color:#6b7780;font-
 table.c3 td:nth-child(2),table.c3 td:nth-child(3){width:36%}
 table.ev td:last-child,table.ev th:last-child{text-align:right;padding-right:0;white-space:nowrap}
 table.st td:first-child{width:28pt} table.st td:nth-child(2){width:52pt;font-weight:700}
-table.ts td{padding:3.9pt 8pt 3.9pt 0;font-size:10pt} table.fx td{font-size:9.8pt;padding:6pt 10pt 6pt 0} table.fx td:first-child{white-space:normal;width:118pt} p.s{font-size:10.4pt} table.ts td:first-child{width:34pt}
+table.ts td{padding:3.3pt 8pt 3.3pt 0;font-size:10pt} table.fx td{font-size:9.8pt;padding:6pt 10pt 6pt 0} table.fx td:first-child{white-space:normal;width:118pt} p.s{font-size:10.4pt} table.ts td:first-child{width:34pt}
 table.ts td:last-child,table.ts th:last-child,table.rc td:nth-child(2),table.rc th:nth-child(2){text-align:right;padding-right:0;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.rc td:nth-child(2){padding-right:14pt;width:44pt} table.rc th:nth-child(2){padding-right:14pt}
 .sub{font-size:9.6pt;color:#6b7780}.mute{color:#6b7780}.ok{color:#1f5e3a}.ng{color:#c0392b}
@@ -360,15 +396,30 @@ pre.cmd{font-size:9.4pt;margin-bottom:4pt}
 .term .say{color:#ffb25e}.term .mute{color:#6f808c}.term .st{color:#e9eef2;font-weight:700;margin-top:3pt}
 .sum{display:grid;grid-template-columns:repeat(3,1fr);margin-top:14pt;padding-top:10pt;border-top:1.2pt solid #0b3a57}
 .sum b{display:block;font-size:22pt;font-weight:800;color:#0b3a57;font-variant-numeric:tabular-nums}.sum span{font-size:10pt;color:#6b7780}
-.cover{padding-top:30mm}
-.ctitle{font-size:74pt;font-weight:800;color:#0b3a57;letter-spacing:-.03em;line-height:1.1;margin-top:26mm}
+table.cp td{padding:6pt 10pt 6pt 0;font-size:10pt;line-height:1.55}
+table.f3 td:first-child{width:62pt} table.f3 td:nth-child(2){width:36%}
+table.rq td:first-child{width:50pt} table.rq td:last-child,table.rq th:last-child{text-align:right;padding-right:0;white-space:nowrap;width:40pt;font-variant-numeric:tabular-nums}
+table.rq td{padding:7pt 10pt 7pt 0;font-size:10.2pt}
+table.tk td:nth-child(n+4),table.tk th:nth-child(n+4){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.tk td:last-child,table.tk th:last-child{padding-right:0} table.tk td{padding:4.6pt 10pt 4.6pt 0;font-size:9.8pt}
+table.tk tr:last-child td{border-bottom:none;border-top:1.2pt solid #0b3a57;font-weight:700}
+table.w2 td:first-child{width:74pt;color:#0b3a57;font-weight:700}
+.tight h2{margin:13pt 0 3pt}.tight table.cp td{padding:4.2pt 10pt 4.2pt 0;font-size:9.8pt;line-height:1.5}.tight table.tk td{padding:3.2pt 10pt 3.2pt 0}
+.tight .arch{margin:0}.tight .box{padding:7pt 13pt}.tight .note{margin-top:7pt;line-height:1.5}.tight pre.cmd{line-height:1.6;padding:8pt 12pt}
+.note.seq{margin-top:9pt}.note.n2{margin-top:7pt}
+.inp{margin-top:14pt;padding:10pt 11pt !important;border:.8pt solid #d9d3c4 !important;border-radius:4pt;font-size:8.8pt !important;line-height:1.6 !important;color:#4a5660;background:#fff}
+.inp span{display:block;font-size:8.2pt;font-weight:700;color:#e8801a;margin-bottom:3pt}.inp em{display:block;font-style:normal;margin-top:4pt;color:#6b7780}
+.cimg{position:absolute;right:18mm;top:33mm;width:72mm;border-radius:5pt}.cmeta div{font-size:9.4pt !important}
+.creq{margin-top:13mm}.creq h2{margin:0 0 4pt;font-size:12pt}
+.cover{padding-top:24mm}
+.ctitle{font-size:74pt;font-weight:800;color:#0b3a57;letter-spacing:-.03em;line-height:1.1;margin-top:13mm}
 .csub{font-size:22pt;font-weight:700;color:#0b3a57;margin-top:4pt}
-.cone{font-size:15pt;line-height:1.7;margin-top:16mm;color:#14212b}.cone b{color:#e8801a;font-weight:800}
-.cnum{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14pt;margin-top:22mm;padding-top:14pt;border-top:1.6pt solid #0b3a57}
+.cone{font-size:15pt;line-height:1.7;margin-top:10mm;color:#14212b}.cone b{color:#e8801a;font-weight:800}
+.cnum{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14pt;margin-top:13mm;padding-top:14pt;border-top:1.6pt solid #0b3a57}
 .cnum b{display:block;font-size:34pt;font-weight:800;color:#0b3a57;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .cnum b small{font-size:16pt;color:#6b7780}.cnum b.o{color:#e8801a}
 .cnum span{display:block;font-size:9.4pt;color:#6b7780;line-height:1.55;margin-top:2pt}
-.cmeta{position:absolute;left:18mm;right:18mm;bottom:22mm;display:grid;grid-template-columns:.7fr 1fr 1.3fr 1.5fr;gap:0 12pt;padding-top:10pt;border-top:.8pt solid #d9d3c4}
+.cmeta{position:absolute;left:18mm;right:18mm;bottom:20mm;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;white-space:nowrap;gap:0 12pt;padding-top:10pt;border-top:.8pt solid #d9d3c4}
 .cmeta div{font-size:10pt;font-weight:700;color:#0b3a57}.cmeta span{display:block;font-size:8.4pt;font-weight:500;color:#6b7780;margin-bottom:2pt}
 """
 
